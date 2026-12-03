@@ -12,7 +12,7 @@ from docx.shared import Cm
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 from hotel_agent import compare_agents as ca
-from hotel_agent.build_report import NAVY, SLATE, _border, bullets, figure, head, para, table
+from hotel_agent.build_report import JOURNAL, NAVY, SLATE, _border, bullets, figure, head, para, table
 from hotel_agent.eval_router import evaluate
 
 REP = Path(__file__).resolve().parents[2] / "reports"
@@ -57,7 +57,7 @@ def fig_architecture(path):
     arrow(72.5, 28, 77.5, 31)
     arrow(72.5, 18, 77.5, 13)
     arrow(60, 11.5, 60, 8)
-    ax.text(50, 43.5, "Hotel Revenue Copilot: every number in an answer comes from a tool", ha="center", fontsize=11, fontweight="bold", color=NAVYHEX)
+    ax.text(50, 43.5, "Hotel Revenue Copilot: every number in an answer comes from a tool", ha="center", fontsize=11, fontweight="bold", color="#000000" if JOURNAL else NAVYHEX)
     fig.savefig(path, dpi=220, bbox_inches="tight")
     plt.close(fig)
 
@@ -166,13 +166,13 @@ def main():
     from hotel_agent.report3_body import build
     build(doc, ev)
 
-    out = REP / "third_report.docx"
+    out = REP / ("manuscript_journal.docx" if JOURNAL else "third_report.docx")
     for n in range(2, 20):
         try:
             doc.save(out)
             break
         except PermissionError:
-            out = REP / f"third_report_v{n}.docx"
+            out = REP / (f"manuscript_journal_v{n}.docx" if JOURNAL else f"third_report_v{n}.docx")
     print(out)
 
 

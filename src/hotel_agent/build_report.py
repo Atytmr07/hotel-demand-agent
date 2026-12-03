@@ -1,3 +1,4 @@
+import os
 """2nd report as an article-style docx. Run: python -m hotel_agent.build_report"""
 from pathlib import Path
 
@@ -13,8 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 REP = ROOT / "reports"
 FONT = "Times New Roman"
 TEXT = RGBColor(0x1A, 0x1A, 0x1A)  # body text: near-black for readability
-NAVY = RGBColor(0x1F, 0x38, 0x64)  # headings, title, table headers
-SLATE = RGBColor(0x44, 0x54, 0x6A)  # captions
+JOURNAL = bool(os.environ.get("JOURNAL"))  # journal manuscript: all text black, grey table shading
+NAVY = RGBColor(0, 0, 0) if JOURNAL else RGBColor(0x1F, 0x38, 0x64)  # headings, title, table headers
+SLATE = RGBColor(0, 0, 0) if JOURNAL else RGBColor(0x44, 0x54, 0x6A)  # captions
 
 
 def _font(run, size=None, bold=None, italic=None, color=TEXT):
@@ -87,14 +89,14 @@ def table(doc, header, rows, caption=None, size=9):
         cell = t.rows[0].cells[i]
         cell.text = ""
         _font(cell.paragraphs[0].add_run(str(h)), size, bold=True, color=NAVY)
-        _shade(cell, "D6E4F5")
+        _shade(cell, "E7E6E6" if JOURNAL else "D6E4F5")
     for n, row in enumerate(rows):
         cells = t.add_row().cells
         for i, v in enumerate(row):
             cells[i].text = ""
             _font(cells[i].paragraphs[0].add_run(str(v)), size)
             if n % 2 == 1:
-                _shade(cells[i], "F3F7FC")
+                _shade(cells[i], "F5F5F5" if JOURNAL else "F3F7FC")
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 

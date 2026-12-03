@@ -4,7 +4,7 @@ from pathlib import Path
 
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
-from hotel_agent.build_report import NAVY, SLATE, _border, bullets, figure, head, para, table
+from hotel_agent.build_report import JOURNAL, NAVY, SLATE, _border, bullets, figure, head, para, table
 
 REP = Path(__file__).resolve().parents[2] / "reports"
 
@@ -23,7 +23,7 @@ def build(doc, ev):
     para(doc, "When Does Optimization Beat a Simple Rule? Forecasting and Overbooking on Real Hotel Booking Data, with a Tool-Calling Agent Interface",
          size=18, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=4, color=NAVY)
     para(doc, "Süeda Yurdakonar (230203006) and Emre Atay Tümer (240203054)", size=11, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=0)
-    p_ = para(doc, "IE 4023, 3rd Report, December 2026. Working paper.", size=10, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10, color=SLATE)
+    p_ = para(doc, "Manuscript draft, December 2026" if JOURNAL else "IE 4023, 3rd Report, December 2026. Working paper.", size=10, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10, color=SLATE)
     _border(p_, "1F3864", 12)
 
     head(doc, "Abstract", 1)
@@ -40,11 +40,13 @@ def build(doc, ev):
         f"honestly ({ins_ok}/{ins_n} on questions we wrote with it, {ho_ok}/{ho_n} on unseen ones, no unsafe error)."
     )
 
+    if JOURNAL:
+        para(doc, "Keywords: overbooking; revenue management; demand forecasting; mixed-integer programming; hotel cancellations; tool-calling agents", size=10.5, italic=True, align=WD_ALIGN_PARAGRAPH.LEFT)
     head(doc, "1. Introduction", 1)
     para(
         doc,
         "Overbooking is one of the oldest applications of operations research in hospitality: accept more reservations than rooms, because some guests will not come. "
-        "The academic answer is an optimization model; the practical answer is often a rule of thumb. Our second report built the full pipeline. This report uses it "
+        "The academic answer is an optimization model; the practical answer is often a rule of thumb. We built the full pipeline (data, forecasting, optimization, backtest) and use it "
         "to answer research questions that are not settled by building the pipeline alone."
     )
     bullets(
@@ -58,7 +60,7 @@ def build(doc, ev):
     )
     para(
         doc,
-        "Hypotheses (H2 was written down before its experiment; for H1 the sensitivity grid already existed from our second report, so it is not a preregistered test): H1, the MILP earns more than the rule at every walk cost, because it uses the full "
+        "Hypotheses (H2 was written down before its experiment; for H1 the sensitivity grid had already been computed, so it is not a preregistered test): H1, the MILP earns more than the rule at every walk cost, because it uses the full "
         "distribution; H2, a better forecast earns more revenue. The data reject H1 at moderate and high walk costs, and give little support to H2 (Section 4). "
         "Contributions: (i) an end-to-end, tested, open pipeline on a public dataset; (ii) a break-even walk cost for the MILP against a calibrated rule, with uncertainty; "
         "(iii) evidence that forecast accuracy matters little for the booking limit on this data; (iv) a measured evaluation of an agent interface."
@@ -167,7 +169,7 @@ def build(doc, ev):
         f"Evaluation. The router answered {ins_ok} of {ins_n} questions we wrote together with it, but only {ho_ok} of {ho_n} ({100 * ho_ok / ho_n:.0f}%) new paraphrases "
         "written after it was frozen. All four misses were safe: the router refused to run a tool and asked for a rephrase; no wrong tool was run. The first call of a tool "
         "takes 12 to 61 seconds (the policy comparison is the slowest), later calls use caches, and the rules backend has no per-query cost. For a model backend we "
-        "estimate about 14 USD per 1,000 questions from the mid-tier prices in our second report; this is an estimate, not a measurement. The held-out set is small and written "
+        "estimate about 14 USD per 1,000 questions from public mid-tier list prices (3,000 input and 800 output tokens per question); this is an estimate, not a measurement. The held-out set is small and written "
         "by the authors, so the 67% has wide uncertainty."
     )
 
@@ -199,6 +201,5 @@ def build(doc, ev):
     for r_ in [
         "[1] Antonio, N., De Almeida, A., Nunes, L. (2019). Hotel booking demand datasets. Data in Brief, 22, 41-49. https://doi.org/10.1016/j.dib.2018.11.126",
         "[2] Code, tests and experiments: https://github.com/Atytmr07/hotel-demand-agent (src/hotel_agent/experiments.py, eval_router.py).",
-        "[3] Prices used for the cost estimate: our 2nd report (AI agents comparison).",
     ]:
         para(doc, r_, size=10, align=WD_ALIGN_PARAGRAPH.LEFT, space_after=2)
