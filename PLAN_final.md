@@ -47,3 +47,8 @@ Takvim brief'in tarihine göre sıkıştırılır. Süeda için önerilen ayrım
 - Walk maliyeti tek bir kaynakla desteklenemezse sonuç yalnızca "koşullu" kalır.
 - LLM backend'i beklenenden kötü çıkarsa RQ4 bulgusu "kural tabanlı yönlendirici yeterli" olur; bu da geçerli bir sonuç.
 - Tek veri seti için hakem yayın değerini sorgulayabilir; A7 bu yüzden öncelikli.
+
+## Ayrıntılı görev promptları
+
+- Süeda: [prompts/sueda_literature.md](prompts/sueda_literature.md)
+- Emre: [prompts/emre_experiments.md](prompts/emre_experiments.md)
