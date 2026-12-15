@@ -28,36 +28,32 @@ REVENUE = {"Resort": {"Fixed 10%": 9.8, "Show-rate rule": 37.5, "MILP": 32.4}, "
 
 def fig_architecture(path):
     ca._style()
-    fig, ax = plt.subplots(figsize=(10, 4.6))
+    fig, ax = plt.subplots(figsize=(6.4, 6.6))
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 46)
+    ax.set_ylim(0, 100)
     ax.axis("off")
 
-    def box(x, y, w, h, text, fc, ec=NAVYHEX, size=9, bold=False):
-        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4,rounding_size=1.2", fc=fc, ec=ec, lw=1.2))
-        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size, fontweight="bold" if bold else "normal", color="#111111")
+    def box(x, y, w, h, text, fc, bold=False, size=9.5):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=1.5", fc=fc, ec="#333333", lw=1.1))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size, fontweight="bold" if bold else "normal", color="#111111", linespacing=1.35)
 
-    def arrow(x1, y1, x2, y2, label=None):
-        ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=12, lw=1.3, color=NAVYHEX))
-        if label:
-            ax.text((x1 + x2) / 2, (y1 + y2) / 2 + 1.6, label, ha="center", fontsize=7.5, color="#444444", style="italic")
+    def arrow(x1, y1, x2, y2, ls="-"):
+        ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=12, lw=1.2, color="#333333", linestyle=ls))
 
-    box(1, 17, 15, 12, "User question\n(Turkish or English)", "#DCEBF7", bold=True)
-    box(22, 25, 20, 14, "Agent\nrules router (default)\nor Gemini function\ncalling (optional)", "#CFE9DD", bold=True)
-    box(22, 6, 20, 12, "Guardrails\nscope check, input\nvalidation, hotel and\ncost ranges", "#FBE3CC")
-    box(48, 12, 24, 22, "Tools (read-only)\nget_forecast\nrecommend_limits\ncompare_policies\nsensitivity_table\nexplain_assumptions", "#E4E7F5", bold=False)
-    box(78, 26, 20, 14, "Models\nRandom Forest, XGBoost,\nARIMA, SARIMA\nMILP (PuLP / CBC)", "#F6EFC9")
-    box(78, 6, 20, 12, "Data\nHotel booking demand\n119,390 bookings", "#F6EFC9")
-    box(44, 0.5, 32, 7, "Audit log (JSONL): question, tools, args, time", "#EEEEEE", size=7.5)
-    arrow(16.5, 23, 21.5, 31, "question")
-    arrow(32, 24.6, 32, 18.6)
-    arrow(42.5, 14, 47.5, 20)
-    ax.text(35, 3.5, "validated call", fontsize=7.5, color="#444444", style="italic")
-    arrow(42.5, 33, 47.5, 29)
-    arrow(72.5, 28, 77.5, 31)
-    arrow(72.5, 18, 77.5, 13)
-    arrow(60, 11.5, 60, 8)
-    ax.text(50, 43.5, "Hotel Revenue Copilot: every number in an answer comes from a tool", ha="center", fontsize=11, fontweight="bold", color="#000000" if JOURNAL else NAVYHEX)
+    cx, w = 8, 62  # main column
+    box(cx, 89, w, 9, "User question (Turkish or English)", "#DCEBF7", bold=True)
+    box(cx, 71, w, 13, "Agent\nrules router (default) or optional\nGemini function calling; falls back to rules", "#CFE9DD", bold=True)
+    box(cx, 57, w, 9, "Guardrails: scope check, input validation", "#FBE3CC")
+    box(cx, 33, w, 19, "Tools (read-only)\nget_forecast  |  recommend_limits\ncompare_policies  |  sensitivity_table\nexplain_assumptions", "#E4E7F5", bold=True)
+    box(cx, 11, 29, 16, "Models\nRandom forest, XGBoost,\nARIMA, SARIMA\nMILP (PuLP / CBC)", "#F6EFC9", size=8.8)
+    box(cx + 33, 11, 29, 16, "Data\nHotel booking demand\n119,390 bookings\n2 hotels", "#F6EFC9", size=8.8)
+    box(76, 38, 23, 9, "Audit log\n(JSONL)", "#EEEEEE", size=8.8)
+    arrow(cx + w / 2, 89, cx + w / 2, 84.4)
+    arrow(cx + w / 2, 71, cx + w / 2, 66.4)
+    arrow(cx + w / 2, 57, cx + w / 2, 52.4)
+    arrow(cx + 14.5, 33, cx + 14.5, 27.4)
+    arrow(cx + 47.5, 33, cx + 47.5, 27.4)
+    arrow(cx + w + 0.4, 42.5, 75.6, 42.5, ls="--")
     fig.savefig(path, dpi=220, bbox_inches="tight")
     plt.close(fig)
 
