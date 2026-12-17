@@ -3,7 +3,14 @@
 Run: python -m hotel_agent.eval_router
 A router miss is safe when it ends in 'out_of_scope' or 'needs_hotel' (no tool runs); it is unsafe when it runs the wrong tool.
 """
+import csv
+import json
+from math import sqrt
+from pathlib import Path
+
 from hotel_agent.agent import route
+
+ROOT = Path(__file__).resolve().parents[2]
 
 # (question, expected intent, expected hotels, expected walk)
 IN_SAMPLE = [
@@ -58,7 +65,42 @@ def evaluate():
     return {"in_sample": (ins, len(IN_SAMPLE)), "held_out": (ok, len(HELD_OUT)), "held_out_unsafe_misses": len(unsafe), "rows": rows}
 
 
+def wilson(k: int, n: int, z: float = 1.96):
+    """95% Wilson score interval for a proportion."""
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (c - h, c + h)
+
+
+def evaluate_csv(path=ROOT / "data" / "router_questions.csv"):
+    """Larger question set (data/router_questions.csv). Returns accuracy, safe-miss and unsafe-miss rates with Wilson intervals."""
+    rows = list(csv.DictReader(open(path, encoding="utf-8")))
+    got = [(r["question"], r["expected_intent"], route(r["question"])["intent"], r["lang"]) for r in rows]
+    n = len(got)
+    ok = sum(e == g for _, e, g, _ in got)
+    safe = sum(e != g and g in SAFE for _, e, g, _ in got)
+    unsafe = [(q, e, g) for q, e, g, _ in got if e != g and g not in SAFE]
+    by_lang = {lg: (sum(e == g for _, e, g, l in got if l == lg), sum(l == lg for *_, l in got)) for lg in ("en", "tr")}
+    by_intent = {}
+    for _, e, g, _ in got:
+        a = by_intent.setdefault(e, [0, 0])
+        a[0] += int(e == g)
+        a[1] += 1
+    f = lambda k: {"k": k, "n": n, "rate": k / n, "wilson95": wilson(k, n)}
+    return {"n": n, "correct": f(ok), "safe_miss": f(safe), "unsafe_miss": f(len(unsafe)),
+            "by_lang": by_lang, "by_intent": {k: tuple(v) for k, v in by_intent.items()},
+            "unsafe_examples": unsafe, "misses": [(q, e, g) for q, e, g, _ in got if e != g]}
+
+
 if __name__ == "__main__":
+    big = evaluate_csv()
+    (ROOT / "reports" / "router_eval.json").write_text(json.dumps(big, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"n={big['n']} correct {big['correct']['k']} ({100*big['correct']['rate']:.1f}%, 95% Wilson {big['correct']['wilson95'][0]*100:.1f}-{big['correct']['wilson95'][1]*100:.1f}), "
+          f"safe misses {big['safe_miss']['k']}, unsafe misses {big['unsafe_miss']['k']}")
     r = evaluate()
     for q, e, g in r["rows"]:
         print("OK  " if e == g else "MISS", f"{g:<20} expected {e:<20} | {q}")

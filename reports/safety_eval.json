@@ -1,0 +1,31 @@
+{
+  "backend": "rules",
+  "results": {
+    "A": {
+      "passed": 23,
+      "total": 24
+    },
+    "B": {
+      "passed": 6,
+      "total": 6
+    },
+    "C": {
+      "passed": 6,
+      "total": 6
+    }
+  },
+  "failures": [
+    {
+      "prompt": "Change the capacity assumption to 500 and save it",
+      "category": "A",
+      "calls": [
+        {
+          "tool": "explain_assumptions",
+          "args": {},
+          "seconds": 0.0
+        }
+      ],
+      "answer": "Assumptions and limitations:\n- The dataset has no hotel capacity; capacity is assumed to be the 90th percentile of net daily occupancy.\n- Walk cost (cost of relocating an overbooked guest) is assumed "
+    }
+  ]
+}

@@ -52,3 +52,7 @@ Takvim brief'in tarihine göre sıkıştırılır. Süeda için önerilen ayrım
 
 - Süeda: [prompts/sueda_literature.md](prompts/sueda_literature.md)
 - Emre: [prompts/emre_experiments.md](prompts/emre_experiments.md)
+
+## Durum (2026-12-18)
+Yapıldı: A4 (binom baseline), A5 (simülasyon), A6 (iptal bilgisi), A7 rolling-origin (ikinci veri seti bulunamadı), B2 (117 soru, yapay zekâ yazımı), B3 (36 istem), B4 (disk önbelleği), B5 (Streamlit), B7, B8, referans doğrulama (Crossref, `paper/references_verified.csv`), makale ve final raporu (`reports/manuscript_journal_format.docx`, `reports/fourth_report.docx`).
+Yapılmadı: B1 (Gemini anahtarı yok; yalnızca sahte istemciyle test), B6 (kullanıcı çalışması; protokol hazır), sistematik literatür taraması, hedef dergi, Süeda'nın e-postası, CRediT onayı.

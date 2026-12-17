@@ -1,0 +1,20 @@
+key,citation,doi,status
+Rothstein1985,"K. Rothstein, OR and the airline overbooking problem, Operations Research 33(2) (1985) 237-248",10.1287/opre.33.2.237,Crossref match 2026-12-18
+Subramanian1999,"J. Subramanian, S. Stidham, C. J. Lautenbacher, Airline yield management with overbooking, cancellations, and no-shows, Transportation Science 33(2) (1999) 147-167",10.1287/trsc.33.2.147,Crossref match 2026-12-18
+WeatherfordBodily1992,"L. R. Weatherford, S. E. Bodily, A taxonomy and research overview of perishable-asset revenue management, Operations Research 40(5) (1992) 831-844",10.1287/opre.40.5.831,Crossref match 2026-12-18
+Karaesmen2004,"I. Karaesmen, G. van Ryzin, Overbooking with substitutable inventory classes, Operations Research 52(1) (2004) 83-104",10.1287/opre.1030.0079,Crossref match 2026-12-18
+Talluri2004,"K. T. Talluri, G. J. van Ryzin, The Theory and Practice of Revenue Management, Springer, 2004",10.1007/b139000,Crossref match 2026-12-18
+Hadjinicola1997,"G. C. Hadjinicola, C. Panayi, The overbooking problem in hotels with multiple tour-operators, Int. J. Operations & Production Management 17(9) (1997) 874-885",10.1108/01443579710171208,Crossref match 2026-12-18
+Phumchusri2014,"N. Phumchusri, P. Maneesophon, Optimal overbooking decision for hotel rooms revenue management, J. Hospitality and Tourism Technology 5(3) (2014) 261-277",10.1108/jhtt-03-2014-0006,Crossref match 2026-12-18
+Sierag2015,"D. D. Sierag, G. M. Koole, R. D. van der Mei, J. I. van der Rest, B. Zwart, Revenue management under customer choice behaviour with cancellations and overbooking, European J. Operational Research 246(1) (2015) 170-185",10.1016/j.ejor.2015.04.014,Crossref match 2026-12-18
+WeatherfordKimes2003,"L. R. Weatherford, S. E. Kimes, A comparison of forecasting methods for hotel revenue management, Int. J. Forecasting 19(3) (2003) 401-415",10.1016/s0169-2070(02)00011-0,Crossref match 2026-12-18
+Morales2010,"D. Romero Morales, J. Wang, Forecasting cancellation rates for services booking revenue management using data mining, European J. Operational Research 202(2) (2010) 554-562",10.1016/j.ejor.2009.06.006,Crossref match 2026-12-18
+Falk2018,"M. Falk, M. Vieru, Modelling the cancellation behaviour of hotel guests, Int. J. Contemporary Hospitality Management 30(10) (2018) 3100-3116",10.1108/ijchm-08-2017-0509,Crossref match 2026-12-18
+Antonio2017,"N. Antonio, A. de Almeida, L. Nunes, Predicting hotel booking cancellations to decrease uncertainty and increase revenue, Tourism & Management Studies 13(2) (2017) 25-39",10.18089/tms.2017.13203,Crossref match 2026-12-18
+Antonio2019,"N. Antonio, A. de Almeida, L. Nunes, Hotel booking demand datasets, Data in Brief 22 (2019) 41-49",10.1016/j.dib.2018.11.126,Crossref match 2026-12-18
+Breiman2001,"L. Breiman, Random forests, Machine Learning 45(1) (2001) 5-32",10.1023/a:1010933404324,Crossref match 2026-12-18
+ChenGuestrin2016,"T. Chen, C. Guestrin, XGBoost: A scalable tree boosting system, Proc. 22nd ACM SIGKDD (2016) 785-794",10.1145/2939672.2939785,Crossref match 2026-12-18 (title field reads 'XGBoost')
+Schick2023,"T. Schick et al., Toolformer: Language models can teach themselves to use tools, NeurIPS 2023",10.52202/075280-2997,Crossref match 2026-12-18 (DOI as registered by Crossref)
+Yao2023,"S. Yao et al., ReAct: Synergizing reasoning and acting in language models, ICLR 2023",arXiv:2210.03629,Not in Crossref; arXiv identifier from memory - check before submission
+Hyndman2021,"R. J. Hyndman, G. Athanasopoulos, Forecasting: Principles and Practice, 3rd ed., OTexts, 2021",https://otexts.com/fpp3/,Book; no DOI; not machine-verified
+Mitchell2011,"S. Mitchell, M. O'Sullivan, I. Dunning, PuLP: A linear programming toolkit for Python, University of Auckland, 2011",,Software documentation; not machine-verified

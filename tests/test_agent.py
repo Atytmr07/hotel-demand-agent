@@ -59,3 +59,47 @@ def test_agent_reports_tool_input_errors_instead_of_crashing():
 
 def test_safe_set_contains_no_tool_names():
     assert SAFE == {"out_of_scope", "needs_hotel"}
+
+
+def test_gemini_backend_parsing_and_fallback_with_fake_client(monkeypatch):
+    """No API key is available, so the Gemini path is tested only against a fake client (protocol handling, not model quality)."""
+    import sys
+    import types
+
+    from hotel_agent.agent import Agent
+
+    class FC:
+        name, args = "explain_assumptions", {}
+
+    class Part:
+        function_call = FC()
+
+    class Turn:
+        parts = [Part()]
+
+    class Resp:
+        text = "fake answer"
+        automatic_function_calling_history = [Turn()]
+
+    class Models:
+        def generate_content(self, **kw):
+            assert kw["config"].tools  # all five tools are passed
+            return Resp()
+
+    class Client:
+        models = Models()
+
+    genai = types.ModuleType("google.genai")
+    genai.Client = lambda: Client()
+    genai.types = types.SimpleNamespace(GenerateContentConfig=lambda **kw: types.SimpleNamespace(**kw))
+    google = types.ModuleType("google")
+    google.genai = genai
+    monkeypatch.setitem(sys.modules, "google", google)
+    monkeypatch.setitem(sys.modules, "google.genai", genai)
+    monkeypatch.setitem(sys.modules, "google.genai.types", genai.types)
+    out = Agent(backend="gemini", log=False).ask("What assumptions?")
+    assert out["backend"] == "gemini" and out["answer"] == "fake answer" and out["tool_calls"][0]["tool"] == "explain_assumptions"
+
+    Client.models.generate_content = lambda self=None, **kw: (_ for _ in ()).throw(RuntimeError("boom"))
+    out = Agent(backend="gemini", log=False).ask("What assumptions does the model make?")
+    assert out["backend"] == "rules(fallback)" and "boom" in out["backend_error"]

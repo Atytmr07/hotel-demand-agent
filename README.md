@@ -1,53 +1,48 @@
-﻿# Otel Talep Tahmini ve Kapasite/Fiyat Planlama Ajanı (IE 4023)
+# Hotel demand forecasting and overbooking: when does optimization beat a simple rule?
 
-Süeda Yurdakonar / Emre Atay Tümer. Proje önerisi: otel doluluk talebini tahmin eden, modeli veriye göre seçen ve LP ile kapasite/fiyat planı öneren çok ajanlı sistem.
+Research code for a paper by Süeda Yurdakonar and Emre Atay Tümer (Antalya Bilim University, IE 4023). Data: *Hotel booking demand datasets*
+(Antonio, de Almeida, Nunes, Data in Brief 22, 2019, doi:10.1016/j.dib.2018.11.126), included in `data/raw/`.
 
-## Veri
-Antonio, N., De Almeida, A., Nunes, L. (2019). "Hotel booking demand datasets." Data in Brief, 22, 41–49. https://doi.org/10.1016/j.dib.2018.11.126
+Main findings (details and uncertainty in the manuscript): a scenario-based MILP for the booking limit does not beat a one-line show-rate rule
+on real data unless the assumed walk cost is below about one room price; a simulation with a known show-up law shows the MILP formulation itself is sound;
+information about the show-up rate, not demand, is what moves revenue on the real data. A read-only tool-calling agent exposes the analysis.
 
-## Mimari karar
-Hesaplama Python'da, orkestrasyon n8n + Gemini'de. Ajanların araçları (`data`, `forecast`, `optimize`) saf Python fonksiyonları olarak yazılır; n8n'e daha sonra bir FastAPI katmanıyla HTTP uç noktası olarak açılır. Böylece çekirdek n8n'siz test edilebilir.
-Model seçimi LLM'e bırakılmaz: validasyon MAPE/RMSE'ye göre kod seçer, LLM sonucu yorumlar ve yönlendirir.
-
-## Klasörler
-- `src/hotel_agent/` çekirdek modüller (`data.py` hazır)
-- `data/raw/hotel_bookings.csv` Antonio vd. (2019), tidytuesday kopyası, 119.390 satır
-- `tests/` pytest, `docs/` notlar, `reports/` çıktılar
-
-## Kurulum
+## Setup
 ```
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m pytest
+.venv\Scripts\python -m pip install -r requirements.txt      # Linux/macOS: .venv/bin/python
+.venv\Scripts\python -m pytest -q                            # 50+ tests
 ```
 
-## Yol haritası
-1. [x] Veri ajanı: rezervasyon, günlük dolu oda serisi
-2. [x] Seri uçlarını kırp (15 Tem 2015 – 31 Ağu 2017, 779 gün)
-3. [x] Tahmin ajanı (`forecast.py`): seasonal-naive, ARIMA, SARIMA, RF, XGBoost; 28 gün ufuk, 4 katlı ileri-yönlü validasyon, MAPE ile seçim.
-   Sonuç (net doluluk): Resort → RandomForest (MAPE 2.29), City → XGBoost (3.32). İlk SARIMA(1,0,1)x(1,1,1,7) zayıftı (5.8 / 11.0); airline tipi SARIMA(1,1,1)x(0,1,1,7) ile 3.8 / 4.0'a indi. Seçim 4 aday arasından aynı katlarla yapıldı, hafif seçim yanlılığı var.
-4. [x] Optimizasyon ajanı (`optimize.py`): günlük overbooking limiti MILP (PuLP/CBC); talep hatası ve gelme oranı senaryolu, min() ikili değişkenle tam modellendi. Günler bağımsız olduğundan her gün ayrı çözülür; sonuç kaba kuvvetle (tüm limitler denenerek) doğrulandı (`tests/test_optimize.py`).
-   Not: ilk sürümde 28 günlük tek model 60 sn zaman sınırına takılıp tam optimal çözülmüyordu; önceki rakamlar bu yüzden geçersiz, aşağıdakiler düzeltilmiş çözücüyle.
-5. [x] Geriye dönük kıyas (`backtest.py`, son 112 gün, `python -m hotel_agent.backtest`). Gerçekleşen gelir, overbooking'siz politikaya göre:
-   | | Resort | City |
-   |---|---|---|
-   | overbooking yok | 1,17 M (taban) | 1,55 M (taban) |
-   | sabit %10 | +9,8% | +9,9% |
-   | kural: kapasite / ort. gelme oranı | **+37,5%** | **+60,4%** |
-   | MILP | +32,4% | +57,6% |
+## Reproduce the results (run from the repository root, `PYTHONPATH=src` or `cd src`)
+| Output | Command | Writes |
+|---|---|---|
+| 112-day backtest, baselines | `python -m hotel_agent.backtest` | console |
+| Walk-cost sensitivity | `python -m hotel_agent.sensitivity` | `reports/sensitivity.csv` |
+| Forecast value, bootstrap, break-even (E1-E4) | `python -m hotel_agent.experiments` | `reports/experiments.json` |
+| Simulation with known show-up law (A5) | `python -m hotel_agent.simulate 200` | `reports/sim_results.csv` |
+| Show-rate information, 2x3 design (A6) | `python -m hotel_agent.h2_cancellation` | `reports/h2_cancellation.json` |
+| Rolling origin, 12 windows (A7) | `python -m hotel_agent.rolling_origin` | `reports/rolling_origin.csv` |
+| Figures and baselines table | `python -m hotel_agent.figures_final` | `reports/r3_*.png`, `reports/baselines.csv` |
+| Router evaluation (117 questions) | `python -m hotel_agent.eval_router` | `reports/router_eval.json` |
+| Safety / injection tests (36 prompts) | `python -m hotel_agent.eval_safety` | `reports/safety_eval.json` |
+| Latency (cold / warm / hot) | `python -m hotel_agent.latency` | `reports/latency.json` |
+| Manuscript | `python -m hotel_agent.build_manuscript` | `reports/manuscript_journal_format.docx` |
 
-   **Önemli:** MILP, gelme oranı kuralını varsayılan varsayımlarda geçemedi (Resort -3,7%, City -1,7%). Yalnızca daha az walk üretiyor (City 5 vs 13). Kazanç büyüklüğü, veri setindeki ~%40 iptal oranından ve varsayımlardan (kapasite = net doluluğun %90'lık dilimi, walk maliyeti = 1,5 × ADR, talebin kapasiteden bağımsız gözlendiği) kaynaklanıyor; mutlak yüzdeler gerçek otel için yorumlanmamalı.
-   **Duyarlılık (`reports/sensitivity.csv`, `python -m hotel_agent.sensitivity`)**: MILP'in geliri, gelme oranı kuralına göre (%), kapasite dilimi 0,9:
-   | walk maliyeti (x ADR) | 0,5 | 1 | 1,5 | 3 | 5 | 10 |
-   |---|---|---|---|---|---|---|
-   | Resort | +3,3 | -1,2 | -3,7 | -8,2 | -12,0 | -14,3 |
-   | City | +2,6 | -0,1 | -1,7 | -6,6 | -9,7 | -14,4 |
+Pre-registrations written before the corresponding code was run: `reports/prereg_sim.md`, `reports/prereg_h2_cancellation.md`, `reports/prereg_rolling.md`.
+Reference verification (Crossref): `paper/references_verified.csv`, script `paper/verify_refs.py`.
 
-   Yorum: MILP yalnızca walk maliyeti düşükken (~0,5 × ADR) kuralı geçiyor, ~1 × ADR'de başa baş, üstünde kaybediyor. Gerçekleşen walk kuralda bile çok az (Resort 0, City 13), yani senaryolar riski gerçekte olduğundan büyük gösteriyor olabilir (test edilmedi, hipotez). Kapasite dilimi sonucu az etkiliyor.
-   Sıradaki: senaryo üretiminin kalibrasyonu (örn. conformal aralıklar), gerçekçi walk maliyeti için kaynak.
-6. [ ] Raporlama/sohbet ajanı: saf Python orkestratör + Gemini fonksiyon çağırma (n8n şart değil), yerel model/kural tabanlı yedek, Streamlit arayüz
-7. [ ] Rapor ve sunum
+## Agent and app
+```
+python -m hotel_agent.agent "Recommend limits for the city hotel if walk cost is 3x"   # CLI
+streamlit run app.py                                                                    # web UI
+```
+Five read-only tools (forecast, limits, policy comparison, sensitivity table, assumptions); a Turkish/English keyword router is the default backend,
+and a Gemini function-calling backend is used when `GEMINI_API_KEY` is set (never commit the key; it is read from the environment).
+Every call is logged to `logs/agent_calls.jsonl`. Slow model fits are cached on disk in `.cache/` (set `HOTEL_AGENT_NO_CACHE=1` to disable).
+The Gemini backend has not been evaluated (no key was available); see the limitations in the manuscript.
 
-## Açık noktalar
-- Gelir kıyası için `adr` (günlük oda fiyatı) ve iptal bilgisini nasıl kullanacağımıza karar vermeli.
-- Kaynakların (OptiMUS, NOVA tezi vb.) rapora konmadan önce doğrulanması.
+## Layout
+`src/hotel_agent/` core code (data, forecast, optimize, backtest, simulate, experiments, tools, agent, evaluation, document builders) ·
+`tests/` pytest · `data/` raw data and evaluation question sets · `reports/` results and documents · `paper/` references · `prompts/`, `PLAN_final.md` working plan.
+Capacity and walk cost are assumptions, not data: absolute revenue figures are not advice for a real hotel.

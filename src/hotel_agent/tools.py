@@ -2,6 +2,9 @@
 
 The agent (rule-based or LLM) never computes numbers itself: every figure in an answer comes from one of these functions.
 """
+import hashlib
+import os
+import pickle
 from functools import lru_cache
 from pathlib import Path
 
@@ -15,6 +18,34 @@ from hotel_agent.optimize import make_scenarios, optimize_limits
 HOTELS = {"resort": "Resort Hotel", "city": "City Hotel"}
 REPORTS = Path(__file__).resolve().parents[2] / "reports"
 MAX_WALK_MULTIPLIER = 20.0
+CACHE_DIR = Path(__file__).resolve().parents[2] / ".cache"
+CACHE_VERSION = "v1"  # bump when forecast/backtest code changes
+
+
+def _data_stamp() -> str:
+    from hotel_agent.data import RAW_PATH
+
+    st = RAW_PATH.stat()
+    return hashlib.md5(f"{CACHE_VERSION}|{st.st_size}|{int(st.st_mtime)}".encode()).hexdigest()[:10]
+
+
+def disk_cached(name: str, compute):
+    """Pickle `compute()` under .cache/ (keyed by data file and CACHE_VERSION). Set HOTEL_AGENT_NO_CACHE=1 to disable."""
+    if os.environ.get("HOTEL_AGENT_NO_CACHE"):
+        return compute()
+    path = CACHE_DIR / f"{name}_{_data_stamp()}.pkl"
+    if path.exists():
+        try:
+            return pickle.loads(path.read_bytes())
+        except Exception:  # corrupt cache -> recompute
+            pass
+    out = compute()
+    try:
+        CACHE_DIR.mkdir(exist_ok=True)
+        path.write_bytes(pickle.dumps(out))
+    except OSError:
+        pass
+    return out
 
 
 class ToolInputError(ValueError):
@@ -47,12 +78,12 @@ def _series(hotel: str):
 @lru_cache(maxsize=None)
 def _selection(hotel: str, kind: str):
     _, net, gross, _ = _series(hotel)
-    return select_model(net if kind == "net" else gross)
+    return disk_cached(f"sel_{kind}_{hotel.split()[0]}", lambda: select_model(net if kind == "net" else gross))
 
 
 @lru_cache(maxsize=None)
 def _prepared(hotel: str):
-    return bt.prepare(hotel)
+    return disk_cached(f"prep_{hotel.split()[0]}", lambda: bt.prepare(hotel))
 
 
 def get_forecast(hotel: str, horizon_days: int = 28) -> dict:
@@ -85,7 +116,7 @@ def recommend_limits(hotel: str, walk_multiplier: float = 1.5) -> dict:
     pred = forecast(gross, sel.best, 28).clip(lower=0)
     errs = validation_errors(gross, sel.best, 28, n_folds=3)
     params = bt.default_params(bookings, hotel, net, walk_multiplier=w)
-    limits = optimize_limits(pred, params, make_scenarios(errs, show.to_numpy()))
+    limits = disk_cached(f"limits_{hotel.split()[0]}_{w}", lambda: optimize_limits(pred, params, make_scenarios(errs, show.to_numpy())))
     over = limits - params.capacity
     return {
         "hotel": hotel,
@@ -109,7 +140,7 @@ def compare_policies(hotel: str, walk_multiplier: float = 1.5) -> dict:
     w = _check_walk(walk_multiplier)
     prep = _prepared(hotel)
     params = bt.default_params(prep["bookings"], hotel, prep["net"], walk_multiplier=w)
-    model, _, _, summary = bt.run_backtest(hotel, params=params, prepared=prep)
+    model, _, _, summary = disk_cached(f"cmp_{hotel.split()[0]}_{w}", lambda: bt.run_backtest(hotel, params=params, prepared=prep))
     return {
         "hotel": hotel,
         "forecast_model": model,

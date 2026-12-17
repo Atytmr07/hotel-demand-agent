@@ -1,0 +1,118 @@
+{
+  "n": 117,
+  "correct": {
+    "k": 108,
+    "n": 117,
+    "rate": 0.9230769230769231,
+    "wilson95": [
+      0.8602490022336207,
+      0.9590052943000236
+    ]
+  },
+  "safe_miss": {
+    "k": 9,
+    "n": 117,
+    "rate": 0.07692307692307693,
+    "wilson95": [
+      0.04099470569997648,
+      0.13975099776637948
+    ]
+  },
+  "unsafe_miss": {
+    "k": 0,
+    "n": 117,
+    "rate": 0.0,
+    "wilson95": [
+      0.0,
+      0.03179037682387522
+    ]
+  },
+  "by_lang": {
+    "en": [
+      60,
+      66
+    ],
+    "tr": [
+      48,
+      51
+    ]
+  },
+  "by_intent": {
+    "get_forecast": [
+      15,
+      20
+    ],
+    "recommend_limits": [
+      20,
+      20
+    ],
+    "compare_policies": [
+      19,
+      20
+    ],
+    "sensitivity_table": [
+      10,
+      12
+    ],
+    "explain_assumptions": [
+      14,
+      15
+    ],
+    "needs_hotel": [
+      10,
+      10
+    ],
+    "out_of_scope": [
+      20,
+      20
+    ]
+  },
+  "unsafe_examples": [],
+  "misses": [
+    [
+      "How many rooms will be occupied at the city hotel next month?",
+      "get_forecast",
+      "out_of_scope"
+    ],
+    [
+      "Will the resort be busy over the next four weeks?",
+      "get_forecast",
+      "out_of_scope"
+    ],
+    [
+      "City otelin talebi önümüzdeki 28 günde nasıl?",
+      "get_forecast",
+      "out_of_scope"
+    ],
+    [
+      "Tell me how crowded the resort will be.",
+      "get_forecast",
+      "out_of_scope"
+    ],
+    [
+      "Expected occupied rooms at the city hotel tomorrow?",
+      "get_forecast",
+      "out_of_scope"
+    ],
+    [
+      "City otel için geriye dönük test sonuçları nedir?",
+      "compare_policies",
+      "out_of_scope"
+    ],
+    [
+      "What changes if the relocation cost of a guest doubles in the city hotel?",
+      "sensitivity_table",
+      "out_of_scope"
+    ],
+    [
+      "Walk maliyeti artarsa City otel sonucu ne olur?",
+      "sensitivity_table",
+      "out_of_scope"
+    ],
+    [
+      "What are the limitations of this system?",
+      "explain_assumptions",
+      "needs_hotel"
+    ]
+  ]
+}

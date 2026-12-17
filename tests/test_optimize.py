@@ -65,3 +65,30 @@ def test_realized_revenue_walks_guests_above_capacity():
 
 def test_rule_limits_adds_ten_percent():
     assert rule_limits(_idx(), P).iloc[0] == 110
+
+
+def test_fast_solver_matches_milp():
+    import numpy as np
+    from hotel_agent.optimize import Params, expected_objective, fast_limit, make_scenarios, _solve_day
+
+    rng = np.random.default_rng(1)
+    scen = make_scenarios(rng.normal(0, 0.2, 200), rng.uniform(0.5, 0.8, 200), n=40, seed=3)
+    for g, walk in [(120, 1.5), (190, 1.5), (260, 5.0), (150, 0.5)]:
+        params = Params(capacity=100, price=100.0, walk_cost=walk * 100.0)
+        lm, lf = _solve_day(g, params, scen, 60), fast_limit(g, params, scen)
+        grid = np.array([lm, lf], float)
+        vm, vf = expected_objective(g, params, scen, grid)
+        assert abs(vm - vf) < 1e-6 * max(1.0, abs(vf))
+
+
+def test_binomial_limit_is_optimal_for_unlimited_demand():
+    import numpy as np
+    from scipy.stats import binom
+    from hotel_agent.optimize import Params, binomial_limit
+
+    params = Params(capacity=50, price=100.0, walk_cost=150.0)
+    p = 0.7
+    L = np.arange(50, 130)
+    S = np.arange(0, 131)
+    val = [sum(binom.pmf(S[S <= l], l, p) * (100 * np.minimum(S[S <= l], 50) - 150 * np.maximum(S[S <= l] - 50, 0))) for l in L]
+    assert abs(L[int(np.argmax(val))] - binomial_limit(params, p)) <= 1

@@ -78,6 +78,42 @@ def optimize_limits(
     return pd.Series(limits, name="limit")
 
 
+# ---- exact fast solver ----
+def expected_objective(g, params: Params, scenarios: Scenarios, limits: np.ndarray) -> np.ndarray:
+    """Scenario-average revenue of every candidate limit (vectorised); same objective as the MILP."""
+    C = params.capacity
+    G = np.minimum(float(g) * (1 + scenarios.demand_err), 2 * C)[:, None]  # (S, 1)
+    a = np.minimum(limits[None, :], G)
+    shows = a * scenarios.show_rate[:, None]
+    rev = params.price * np.minimum(shows, C) - params.walk_cost * np.maximum(shows - C, 0)
+    return rev.mean(axis=0)
+
+
+def fast_limit(g, params: Params, scenarios: Scenarios) -> int:
+    """The MILP has one integer variable L in [0, 2C], so enumerating L gives the same optimum (smallest argmax on ties)."""
+    limits = np.arange(0, 2 * params.capacity + 1, dtype=float)
+    return int(limits[int(np.argmax(expected_objective(g, params, scenarios, limits)))])
+
+
+def fast_limits(gross_forecast: pd.Series, params: Params, scenarios: Scenarios) -> pd.Series:
+    return pd.Series({t: fast_limit(g, params, scenarios) for t, g in gross_forecast.items()}, name="limit")
+
+
+def binomial_limit(params: Params, p: float) -> int:
+    """Critical-ratio overbooking limit for independent show-up with probability p and unlimited demand.
+
+    Adding one booking changes revenue by price if shows < C and by -walk_cost otherwise, and it shows with probability p,
+    so the marginal gain is p*(price*P(S<C) - walk*P(S>=C)); accept while P(Bin(L,p) >= C) <= price/(price+walk).
+    """
+    from scipy.stats import binom
+
+    crit = params.price / (params.price + params.walk_cost)
+    L = params.capacity
+    while binom.sf(params.capacity - 1, L + 1, p) <= crit and L < 4 * params.capacity:
+        L += 1
+    return int(L)
+
+
 # ---- karşılaştırma politikaları ----
 def no_overbooking_limits(index: pd.DatetimeIndex, params: Params) -> pd.Series:
     return pd.Series(params.capacity, index=index, name="limit")
