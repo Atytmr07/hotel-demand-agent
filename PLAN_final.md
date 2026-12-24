@@ -56,3 +56,8 @@ Takvim brief'in tarihine göre sıkıştırılır. Süeda için önerilen ayrım
 ## Durum (2026-12-18)
 Yapıldı: A4 (binom baseline), A5 (simülasyon), A6 (iptal bilgisi), A7 rolling-origin (ikinci veri seti bulunamadı), B2 (117 soru, yapay zekâ yazımı), B3 (36 istem), B4 (disk önbelleği), B5 (Streamlit), B7, B8, referans doğrulama (Crossref, `paper/references_verified.csv`), makale ve final raporu (`reports/manuscript_journal_format.docx`, `reports/fourth_report.docx`).
 Yapılmadı: B1 (Gemini anahtarı yok; yalnızca sahte istemciyle test), B6 (kullanıcı çalışması; protokol hazır), sistematik literatür taraması, hedef dergi, Süeda'nın e-postası, CRediT onayı.
+
+## Durum (2026-12-24, iç hakemlik)
+İki kod hatası bulundu ve düzeltildi: eşit limitler arasında en küçüğün seçilmesi; 1'den küçük gelme oranlarında hata/MAPE paydasının 1'e sabitlenmesi. Eski çıktılar `reports/archive_smallest_tie/`.
+Geri çekilen iddialar: "eşit bilgide MILP kuralın önünde" ve "gelme oranı tahmini geliri %8-17 artırır". Yeni: `information.py` (eşit bilgi, eşleşmiş senaryolar, kapasite kontrolü), talep bağımsızlığı önermesi, 30 referans, LaTeX sürümü.
+Kalan: hedef dergi, Süeda'nın e-postası, CRediT onayı, sistematik literatür taraması, ikinci veri seti, Gemini değerlendirmesi, kullanıcı çalışması, 4. rapor brief'i.

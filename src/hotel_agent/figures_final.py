@@ -86,6 +86,33 @@ def fig_h2(path=REP / "r3_h2.png"):
     plt.close(fig)
 
 
+def fig_info(path=REP / "r3_info.png"):
+    ca._style()
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.7), sharey=True)
+    lines = [("milp_pooled", "MILP, all past days", ORANGE, "o", "-"), ("milp_forecast", "MILP, show-up forecast", PINK, "s", "-"),
+             ("milp_paired", "Paired MILP, all past days", GREEN, "^", "-"), ("rule_recent28", "Rule, last 28 days", BLUE, "D", "--")]
+    for ax, h in zip(axs, ("Resort", "City")):
+        d = json.loads((REP / f"information_{h.lower()}.json").read_text())["walks"]
+        x = [float(k) for k in d]
+        for n, lab, c, mk, ls in lines:
+            v = np.array([d[k]["vs_pooled_rule"][n] for k in d])
+            ax.plot(x, v[:, 0], marker=mk, ms=4, lw=1.6, ls=ls, color=c, label=lab)
+            ax.fill_between(x, v[:, 1], v[:, 2], color=c, alpha=0.13, lw=0)
+        ax.axhline(0, color="#333333", lw=0.9)
+        ax.set_xscale("log")
+        ax.set_xticks([0.5, 1, 1.5, 3, 5, 10])
+        ax.set_xticklabels(["0.5", "1", "1.5", "3", "5", "10"])
+        ax.minorticks_off()
+        ax.set_title(h, fontsize=10)
+        ax.set_xlabel("Assumed walk cost (x room price)")
+        ax.grid(alpha=0.3, lw=0.5)
+    axs[0].set_ylabel("Revenue vs. rule, all past days (%)")
+    axs[0].legend(frameon=False, fontsize=7.5, loc="lower left")
+    fig.tight_layout()
+    fig.savefig(path, dpi=220)
+    plt.close(fig)
+
+
 def baselines_csv(path=REP / "baselines.csv"):
     s = pd.read_csv(REP / "sim_results.csv")
     s = s[s.policy.isin(["binomial", "milp"])]
@@ -100,4 +127,4 @@ def baselines_csv(path=REP / "baselines.csv"):
 
 
 if __name__ == "__main__":
-    fig_sim(); fig_rolling(); fig_h2(); baselines_csv()
+    fig_sim(); fig_rolling(); fig_h2(); fig_info(); baselines_csv()

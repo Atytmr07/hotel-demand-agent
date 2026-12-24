@@ -1,0 +1,58 @@
+{
+  "experiments": [
+    {
+      "hotel": "Resort Hotel",
+      "walk": 1.5,
+      "days": 112,
+      "revenue": {
+        "selected_model": 1551604.1372635136,
+        "no_information": 1570467.4704359164,
+        "oracle": 1543158.1730020167,
+        "rule_show_rate": 1611152.611473578
+      },
+      "walked": {
+        "selected_model": 0.0,
+        "no_information": 0.0,
+        "oracle": 0.0,
+        "rule_show_rate": 0.0
+      },
+      "milp_vs_rule_%": -3.696016987217665,
+      "ci95_%": [
+        -5.257236921052866,
+        -2.309461518514236
+      ],
+      "no_info_vs_model_%": 1.2157310437229896,
+      "oracle_vs_model_%": -0.5443375703027331,
+      "forecast_ge_limit_share": 0.8928571428571428
+    },
+    {
+      "hotel": "City Hotel",
+      "walk": 1.5,
+      "days": 112,
+      "revenue": {
+        "selected_model": 2446395.558850677,
+        "no_information": 2402131.110897286,
+        "oracle": 2434452.1883744835,
+        "rule_show_rate": 2489940.6614327985
+      },
+      "walked": {
+        "selected_model": 5.000000000000114,
+        "no_information": 4.000000000000057,
+        "oracle": 4.000000000000057,
+        "rule_show_rate": 13.000000000000142
+      },
+      "milp_vs_rule_%": -1.7488409766786894,
+      "ci95_%": [
+        -2.6369037704202727,
+        -0.9314586973743575
+      ],
+      "no_info_vs_model_%": -1.8093741134073582,
+      "oracle_vs_model_%": -0.4882027533521516,
+      "forecast_ge_limit_share": 0.7142857142857143
+    }
+  ],
+  "break_even_walk_x": {
+    "City Hotel": 0.9785252820966529,
+    "Resort Hotel": 0.8721479440820064
+  }
+}

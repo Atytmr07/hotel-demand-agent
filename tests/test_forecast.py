@@ -34,3 +34,15 @@ def test_forecast_returns_horizon_days_after_series_end():
     f = forecast(y, "seasonal_naive", horizon=14)
     assert len(f) == 14
     assert f.index[0] == y.index[-1] + pd.Timedelta(days=1)
+
+
+def test_errors_are_relative_for_rates_below_one():
+    # regression: a floor of 1 in the denominator turned show-up-rate errors into q - 1 (about -0.4) instead of about 0
+    import numpy as np
+    import pandas as pd
+
+    from hotel_agent.forecast import mape, validation_errors
+
+    q = pd.Series(0.6, index=pd.date_range("2016-01-01", periods=200))
+    assert np.abs(validation_errors(q, "seasonal_naive", 28, 2)).max() < 1e-9
+    assert abs(mape([0.5], [0.6]) - 20) < 1e-9

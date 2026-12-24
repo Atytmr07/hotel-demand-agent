@@ -5,3 +5,10 @@ __pycache__/
 .env
 logs/
 .cache/
+
+# LaTeX build artifacts
+paper/latex/*.aux
+paper/latex/*.log
+paper/latex/*.out
+paper/latex/*.synctex.gz
+.tmp_pg/

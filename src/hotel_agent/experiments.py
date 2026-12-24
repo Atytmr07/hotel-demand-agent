@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from hotel_agent.backtest import default_params, prepare
-from hotel_agent.optimize import make_scenarios, optimize_limits, realized_revenue, show_rate_limits
+from hotel_agent.optimize import make_scenarios, fast_limits, realized_revenue, show_rate_limits
 
 REP = Path(__file__).resolve().parents[2] / "reports"
 HOTELS = ("Resort Hotel", "City Hotel")
@@ -35,9 +35,9 @@ def run_hotel(hotel, walk=1.5, n_boot=2000, seed=0):
         const = pd.Series(float(p["gross"].iloc[:cut].mean()), index=idx)
         oracle = p["gross"].loc[idx].astype(float)
         lims = {
-            "selected_model": optimize_limits(pred, params, scen),
-            "no_information": optimize_limits(const, params, scen),
-            "oracle": optimize_limits(oracle, params, scen),
+            "selected_model": fast_limits(pred, params, scen),
+            "no_information": fast_limits(const, params, scen),
+            "oracle": fast_limits(oracle, params, scen),
             "rule_show_rate": show_rate_limits(idx, params, float(sr.mean())),
         }
         for name, lim in lims.items():

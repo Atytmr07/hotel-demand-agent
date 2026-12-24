@@ -13,13 +13,13 @@ import pandas as pd
 from hotel_agent import backtest as bt
 from hotel_agent.data import daily_occupancy, load_bookings
 from hotel_agent.forecast import forecast, select_model, validation_errors
-from hotel_agent.optimize import make_scenarios, optimize_limits
+from hotel_agent.optimize import make_scenarios, fast_limits
 
 HOTELS = {"resort": "Resort Hotel", "city": "City Hotel"}
 REPORTS = Path(__file__).resolve().parents[2] / "reports"
 MAX_WALK_MULTIPLIER = 20.0
 CACHE_DIR = Path(__file__).resolve().parents[2] / ".cache"
-CACHE_VERSION = "v1"  # bump when forecast/backtest code changes
+CACHE_VERSION = "v2"  # bump when forecast/backtest code changes
 
 
 def _data_stamp() -> str:
@@ -116,7 +116,7 @@ def recommend_limits(hotel: str, walk_multiplier: float = 1.5) -> dict:
     pred = forecast(gross, sel.best, 28).clip(lower=0)
     errs = validation_errors(gross, sel.best, 28, n_folds=3)
     params = bt.default_params(bookings, hotel, net, walk_multiplier=w)
-    limits = disk_cached(f"limits_{hotel.split()[0]}_{w}", lambda: optimize_limits(pred, params, make_scenarios(errs, show.to_numpy())))
+    limits = disk_cached(f"limits_{hotel.split()[0]}_{w}", lambda: fast_limits(pred, params, make_scenarios(errs, show.to_numpy())))
     over = limits - params.capacity
     return {
         "hotel": hotel,

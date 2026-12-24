@@ -92,3 +92,27 @@ def test_binomial_limit_is_optimal_for_unlimited_demand():
     S = np.arange(0, 131)
     val = [sum(binom.pmf(S[S <= l], l, p) * (100 * np.minimum(S[S <= l], 50) - 150 * np.maximum(S[S <= l] - 50, 0))) for l in L]
     assert abs(L[int(np.argmax(val))] - binomial_limit(params, p)) <= 1
+
+
+def test_optimal_limit_does_not_depend_on_demand_when_independent():
+    # Proposition 1: with the full product of demand and show-up scenarios, the demand-free limit stays optimal
+    from hotel_agent.optimize import demand_free_limit, expected_objective
+
+    rng = np.random.default_rng(5)
+    q = rng.uniform(0.45, 0.85, 40)
+    for walk in (50.0, 150.0, 500.0):
+        prm = Params(100, 100.0, walk)
+        free = demand_free_limit(prm, Scenarios(np.zeros(40), q))
+        for spread, g in ((0.1, 120.0), (0.4, 160.0), (0.3, 90.0)):
+            e = rng.normal(0, spread, 30)
+            sc = Scenarios(np.repeat(e, 40), np.tile(q, 30))
+            obj = expected_objective(g, prm, sc, np.arange(0, 201, dtype=float))
+            assert obj[free] >= obj.max() - 1e-9 * abs(obj.max())
+
+
+def test_tie_break_does_not_turn_demand_away():
+    from hotel_agent.optimize import fast_limit
+
+    sc = Scenarios(np.zeros(5), np.full(5, 0.5))
+    assert fast_limit(120.0, P, sc) == 200  # demand below the limit: any L >= 120 is optimal
+    assert fast_limit(120.0, P, sc, tie="smallest") == 120

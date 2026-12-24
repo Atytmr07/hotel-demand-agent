@@ -39,7 +39,7 @@ def authors_line(doc):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(4)
-    for name, sup, last in (("Süeda Yurdakonar", "a", False), ("Emre Atay Tümer", "a,∗", True)):
+    for name, sup, last in (("Süeda Yurdakonar", "a", False), ("Emre Atay Tümer", "a" if COURSE else "a,∗", True)):
         _font(p.add_run(name), 12)
         s = p.add_run(sup)
         _font(s, 12)
@@ -57,6 +57,7 @@ def load():
         "sim": pd.read_csv(os.path.join(REP, "sim_results.csv")),
         "roll": pd.read_csv(os.path.join(REP, "rolling_origin.csv")),
         "h2": {o["hotel"]: o for o in J("h2_cancellation.json")},
+        "info": {(h, q): J(f"information_{h.split()[0].lower()}{'' if q == 0.9 else f'_q{100 * q:.0f}'}.json") for h in ("Resort Hotel", "City Hotel") for q in (0.9, 0.7, 0.5)},
         "router": J("router_eval.json"), "safety": J("safety_eval.json"), "ev": evaluate(),
     }
     d["sens"] = d["sens"][d["sens"].capacity_q == 0.9]
@@ -65,29 +66,67 @@ def load():
     return d
 
 
+REFS = {
+    "beckmann": "M. J. Beckmann, Decision and team problems in airline reservations, Econometrica 26 (1958) 134–145. doi:10.2307/1907387.",
+    "rothstein85": "M. Rothstein, OR and the airline overbooking problem, Operations Research 33 (1985) 237–248. doi:10.1287/opre.33.2.237.",
+    "subramanian": "J. Subramanian, S. Stidham, C. J. Lautenbacher, Airline yield management with overbooking, cancellations, and no-shows, Transportation Science 33 (1999) 147–167. doi:10.1287/trsc.33.2.147.",
+    "karaesmen": "I. Karaesmen, G. van Ryzin, Overbooking with substitutable inventory classes, Operations Research 52 (2004) 83–104. doi:10.1287/opre.1030.0079.",
+    "weatherford92": "L. R. Weatherford, S. E. Bodily, A taxonomy and research overview of perishable-asset revenue management: yield management, overbooking, and pricing, Operations Research 40 (1992) 831–844. doi:10.1287/opre.40.5.831.",
+    "talluri": "K. T. Talluri, G. J. van Ryzin, The Theory and Practice of Revenue Management, Springer, 2004. doi:10.1007/b139000.",
+    "rothstein74": "M. Rothstein, Hotel overbooking as a Markovian sequential decision process, Decision Sciences 5 (1974) 389–404. doi:10.1111/j.1540-5915.1974.tb00624.x.",
+    "liberman": "V. Liberman, U. Yechiali, On the hotel overbooking problem: an inventory system with stochastic cancellations, Management Science 24 (1978) 1117–1126. doi:10.1287/mnsc.24.11.1117.",
+    "bitran": "G. R. Bitran, S. M. Gilbert, Managing hotel reservations with uncertain arrivals, Operations Research 44 (1996) 35–49. doi:10.1287/opre.44.1.35.",
+    "hadjinicola": "G. C. Hadjinicola, C. Panayi, The overbooking problem in hotels with multiple tour-operators, International Journal of Operations & Production Management 17 (1997) 874–885. doi:10.1108/01443579710171208.",
+    "phumchusri": "N. Phumchusri, P. Maneesophon, Optimal overbooking decision for hotel rooms revenue management, Journal of Hospitality and Tourism Technology 5 (2014) 261–277. doi:10.1108/JHTT-03-2014-0006.",
+    "sierag": "D. D. Sierag, G. M. Koole, R. D. van der Mei, J. I. van der Rest, B. Zwart, Revenue management under customer choice behaviour with cancellations and overbooking, European Journal of Operational Research 246 (2015) 170–185. doi:10.1016/j.ejor.2015.04.014.",
+    "lan": "Y. Lan, M. O. Ball, I. Z. Karaesmen, Regret in overbooking and fare-class allocation for single leg, Manufacturing & Service Operations Management 13 (2011) 194–208. doi:10.1287/msom.1100.0316.",
+    "noone": "B. M. Noone, C. H. Lee, Hotel overbooking: the effect of overcompensation on customers' reactions to denied service, Journal of Hospitality & Tourism Research 35 (2011) 334–357. doi:10.1177/1096348010382238.",
+    "demiguel": "V. DeMiguel, L. Garlappi, R. Uppal, Optimal versus naive diversification: how inefficient is the 1/N portfolio strategy?, Review of Financial Studies 22 (2009) 1915–1953. doi:10.1093/rfs/hhm075.",
+    "smith": "J. E. Smith, R. L. Winkler, The optimizer's curse: skepticism and postdecision surprise in decision analysis, Management Science 52 (2006) 311–322. doi:10.1287/mnsc.1050.0451.",
+    "weatherford03": "L. R. Weatherford, S. E. Kimes, A comparison of forecasting methods for hotel revenue management, International Journal of Forecasting 19 (2003) 401–415. doi:10.1016/S0169-2070(02)00011-0.",
+    "morales": "D. Romero Morales, J. Wang, Forecasting cancellation rates for services booking revenue management using data mining, European Journal of Operational Research 202 (2010) 554–562. doi:10.1016/j.ejor.2009.06.006.",
+    "antonio17": "N. Antonio, A. de Almeida, L. Nunes, Predicting hotel booking cancellations to decrease uncertainty and increase revenue, Tourism & Management Studies 13 (2017) 25–39. doi:10.18089/tms.2017.13203.",
+    "falk": "M. Falk, M. Vieru, Modelling the cancellation behaviour of hotel guests, International Journal of Contemporary Hospitality Management 30 (2018) 3100–3116. doi:10.1108/IJCHM-08-2017-0509.",
+    "sanchez": "A. J. Sánchez-Medina, E. C-Sánchez, Using machine learning and big data for efficient forecasting of hotel booking cancellations, International Journal of Hospitality Management 89 (2020) 102546. doi:10.1016/j.ijhm.2020.102546.",
+    "elmachtoub": "A. N. Elmachtoub, P. Grigas, Smart “predict, then optimize”, Management Science 68 (2022) 9–26. doi:10.1287/mnsc.2020.3922.",
+    "antonio19": "N. Antonio, A. de Almeida, L. Nunes, Hotel booking demand datasets, Data in Brief 22 (2019) 41–49. doi:10.1016/j.dib.2018.11.126.",
+    "react": "S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. Narasimhan, Y. Cao, ReAct: Synergizing reasoning and acting in language models, International Conference on Learning Representations (ICLR), 2023. arXiv:2210.03629.",
+    "toolformer": "T. Schick, J. Dwivedi-Yu, R. Dessì, R. Raileanu, M. Lomeli, L. Zettlemoyer, N. Cancedda, T. Scialom, Toolformer: Language models can teach themselves to use tools, Advances in Neural Information Processing Systems 36 (2023). arXiv:2302.04761.",
+    "hyndman": "R. J. Hyndman, G. Athanasopoulos, Forecasting: Principles and Practice, 3rd edition, OTexts, 2021. https://otexts.com/fpp3/.",
+    "breiman": "L. Breiman, Random forests, Machine Learning 45 (2001) 5–32. doi:10.1023/A:1010933404324.",
+    "xgboost": "T. Chen, C. Guestrin, XGBoost: A scalable tree boosting system, in: Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 2016, pp. 785–794. doi:10.1145/2939672.2939785.",
+    "saa": "A. J. Kleywegt, A. Shapiro, T. Homem-de-Mello, The sample average approximation method for stochastic discrete optimization, SIAM Journal on Optimization 12 (2002) 479–502. doi:10.1137/S1052623499363220.",
+    "pulp": "S. Mitchell, M. O'Sullivan, I. Dunning, PuLP: A linear programming toolkit for Python, The University of Auckland, 2011.",
+}
+
+
 def main():
     D = load()
-    ev, ex, be, sim, roll, h2, rt, sf = D["ev"], D["ex"], D["be"], D["sim"], D["roll"], D["h2"], D["router"], D["safety"]
-    R, C = ex["Resort Hotel"], ex["City Hotel"]
-    ins_ok, ins_n = ev["in_sample"]
-    ho_ok, ho_n = ev["held_out"]
+    ev, ex, sim, roll, h2, rt, sf, lat = D["ev"], D["ex"], D["sim"], D["roll"], D["h2"], D["router"], D["safety"], D["lat"]
+    order = []
 
-    def rel(e, v):
-        return 100 * (e["revenue"][v] / e["revenue"]["rule_show_rate"] - 1)
+    def cite(*keys):  # numbers follow the order of first appearance
+        for k in keys:
+            if k not in order:
+                order.append(k)
+        return "[" + ", ".join(str(n) for n in sorted(order.index(k) + 1 for k in keys)) + "]"
 
-    def rl(h, w, sub="all"):
-        return roll[(roll.hotel == h) & (roll.walk_x == w) & (roll.subset == sub)].iloc[0]
-
-    ms = sim[sim.policy == "milp"]
-    rs = sim[sim.policy == "show_rate_rule"]
-    sim_milp_regret_max = ms.regret_pct.max()
-    sim_rule_regret_max = rs.regret_pct.max()
-    low = ms[ms.walk_x <= 1.5].vs_rule_pct
-    top = ms[ms.walk_x == 10].vs_rule_pct
-    rr, rc = rl("Resort Hotel", 1.5), rl("City Hotel", 1.5)
-    wr = roll[(roll.subset == "windows")]
-    t = lambda h, k, kk: h2[h]["table"][f"{k}|{kk}"]["vs_baseline_%"]
-    cr = lambda h, k: h2[h]["rules"][k]["vs_baseline_%"]
+    RH, CH = "Resort Hotel", "City Hotel"
+    HS = (RH, CH)
+    info = {h: D["info"][h, 0.9] for h in HS}
+    W = lambda h, w="1.5", q=0.9: D["info"][h, q]["walks"][str(w)]
+    nz = lambda x: 0.0 if abs(x) < 0.05 else x  # no "-0.0" in print
+    pt = lambda v: f"{nz(v[0]):+.1f}" if nz(v[0]) else "0.0"
+    ci = lambda v: f"{pt(v)} ({nz(v[1]):.1f}, {nz(v[2]):.1f})"
+    ct = lambda v: f"{pt(v)}% (95% interval {nz(v[1]):.1f} to {nz(v[2]):.1f})"
+    vs = lambda h, n, w="1.5", q=0.9: W(h, w, q)["vs_pooled_rule"][n]
+    eq = lambda h, n, w="1.5": W(h, w)["equal_info"][n]
+    rl = lambda h, w, sub="all": roll[(roll.hotel == h) & (roll.walk_x == w) & (roll.subset == sub)].iloc[0]
+    wins = {h: roll[(roll.subset == "windows") & (roll.hotel == h)].iloc[0] for h in HS}
+    tb = lambda h, k, kk: h2[h]["table"][f"{k}|{kk}"]["vs_baseline_%"]
+    dep = {h: info[h]["dependence"] for h in HS}
+    ms, rs = sim[sim.policy == "milp"], sim[sim.policy == "show_rate_rule"]
+    low, top = ms[ms.walk_x <= 1.5].vs_rule_pct, ms[ms.walk_x == 10].vs_rule_pct
 
     doc = Document()
     for s in doc.sections:
@@ -96,357 +135,205 @@ def main():
         fp = s.footer.paragraphs[0]
         fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
         page_number(fp)
+    P = lambda text, **k: para(doc, text, **k)
+    H1, H2 = (lambda t: head(doc, t, 1)), (lambda t: head(doc, t, 2))
 
-    para(doc, "When Does Optimization Beat a Simple Rule? Forecasting, Show-Up Information and Overbooking on Real Hotel Booking Data",
-         size=17, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10)
+    P("When Does Optimization Beat a Simple Rule? Show-Up Uncertainty and Overbooking on Real Hotel Booking Data",
+      size=17, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10)
     authors_line(doc)
-    para(doc, "aDepartment of Industrial Engineering, Antalya Bilim University, Çıplaklı Mah. Farabi Cad. No: 23, Döşemealtı, Antalya, 07190, Türkiye",
-         size=9.5, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10)
-    p_ = para(doc, "", size=4, space_after=4)
-    _border(p_, "000000", 6)
+    P("ᵃ Department of Industrial Engineering, Antalya Bilim University, Çıplaklı Mah. Farabi Cad. No: 23, Döşemealtı, Antalya, 07190, Türkiye",
+      size=9.5, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10)
+    _border(P("", size=4, space_after=4), "000000", 6)
+    H1("Abstract")
+    P("Hotels overbook because many guests cancel. The booking limit can be set by a stochastic optimization model or by a one-line rule that divides capacity by the average show-up rate. "
+      "We compare the two on 119,390 real bookings from two hotels, over 12 rolling 28-day windows (336 days). When both use all past show-up rates and the cost of walking a guest is 1.5 room prices, "
+      f"a scenario-based mixed-integer program (MILP) earns {-rl(RH, 1.5)['milp_vs_rule_pct']:.1f}% less than the rule at the resort hotel and {-rl(CH, 1.5)['milp_vs_rule_pct']:.1f}% less at the city hotel. "
+      "If demand and show-ups are independent, the optimal limit does not depend on demand at all, and the MILP differs from the rule only through a hedge against the spread of show-up rates. "
+      f"In the data the two are negatively correlated ({dep[RH]['corr_test']:.2f} and {dep[CH]['corr_test']:.2f}): show-up rates are high on days with few bookings, when no guest would be walked, so the hedge costs revenue and prevents little. "
+      f"Giving the MILP past days as demand and show-up pairs removes the loss and puts it {vs(RH, 'milp_paired')[0]:.1f}% and {vs(CH, 'milp_paired')[0]:.1f}% above the rule. "
+      f"Averaging only the last 28 days improves the rule itself by {vs(RH, 'rule_recent28')[0]:.1f}% and {vs(CH, 'rule_recent28')[0]:.1f}%. "
+      "Capacity is not in the data and must be assumed; at our default, accepting every request performs as well as perfect show-up information, and the gains of the paired model shrink when capacity is tighter. "
+      "The loss of the independent MILP remains at every capacity tested.")
+    P("Keywords: overbooking; revenue management; stochastic programming; cancellations; simple rules; demand forecasting", size=10.5, italic=True, align=WD_ALIGN_PARAGRAPH.LEFT)
+    _border(P("", size=4, space_after=2), "000000", 6)
+    if COURSE:
+        P("Süeda Yurdakonar (230203006), Emre Atay Tümer (240203054). IE 4023, 4th report, December 2026.", size=9.5, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=2)
+    else:
+        P("∗Corresponding author. Email: emreatay.tumer@std.antalya.edu.tr (Emre Atay Tümer); Süeda Yurdakonar: [email to be added].", size=9, align=WD_ALIGN_PARAGRAPH.LEFT, space_after=2)
+        P(f"Preprint submitted to {JOURNAL_NAME}, December 2026", size=9, italic=True, align=WD_ALIGN_PARAGRAPH.LEFT)
 
-    head(doc, "Abstract", 1)
-    para(
-        doc,
-        "Hotels overbook because many guests cancel, and a mixed-integer program (MILP) is the textbook way to choose the booking limit. Whether it is worth its complexity over a one-line rule "
-        "is rarely tested on real data. Using 119,390 real bookings from two hotels, we forecast daily demand (validation MAPE 2.3 to 3.6%) and compare a scenario-based MILP with a rule that divides "
-        f"capacity by the historical show-up rate, in a 112-day backtest and in 12 rolling 28-day windows (336 days). At an assumed walk cost of 1.5 room prices the rule earns more: the MILP is "
-        f"{rr['milp_vs_rule_pct']:.1f}% (Resort, 95% interval {rr['ci_lo']:.1f} to {rr['ci_hi']:.1f}) and {rc['milp_vs_rule_pct']:.1f}% (City, {rc['ci_lo']:.1f} to {rc['ci_hi']:.1f}) relative to it, and it wins only "
-        f"below a walk cost of about {be['Resort Hotel']:.1f} room price. A simulation with a known show-up law shows that the formulation is not the cause: the MILP stays within "
-        f"{sim_milp_regret_max:.2f}% of the best possible limit and is never more than {-low.min():.2f}% below the rule. On the real data the show-up rate drifts, and giving the optimizer a forecast of it raises "
-        f"revenue by {t('Resort Hotel', 'model_forecast', 'forecast'):.0f}% (Resort) and {t('City Hotel', 'model_forecast', 'forecast'):.0f}% (City), whereas knowing true demand adds nothing; with equally current show-up information the MILP is ahead of the rule. "
-        f"We also expose the analysis through a read-only tool-calling agent, whose router answered {rt['correct']['k']} of {rt['n']} questions correctly with no unsafe routing error. "
-        "Code and data are public."
-    )
-    para(doc, "Keywords: overbooking; revenue management; demand forecasting; cancellations; mixed-integer programming; tool-calling agents",
-         size=10.5, italic=True, align=WD_ALIGN_PARAGRAPH.LEFT)
-    p_ = para(doc, "", size=4, space_after=2)
-    _border(p_, "000000", 6)
-    para(doc, "∗Corresponding author. Email: emreatay.tumer@std.antalya.edu.tr (Emre Atay Tümer); Süeda Yurdakonar: [email to be added].",
-         size=9, align=WD_ALIGN_PARAGRAPH.LEFT, space_after=2)
-    para(doc, f"Preprint submitted to {JOURNAL_NAME}, December 2026", size=9, italic=True, align=WD_ALIGN_PARAGRAPH.LEFT)
+    H1("1. Introduction")
+    H2("1.1 Overbooking under cancellations")
+    P("A hotel that accepts no more reservations than it has rooms loses revenue whenever a guest cancels or does not arrive. Overbooking recovers part of that loss at the risk of walking guests, that is, relocating them at a cost. "
+      f"The problem was first studied for airlines {cite('beckmann', 'rothstein85', 'subramanian', 'karaesmen')} and is a standard part of revenue management {cite('weatherford92', 'talluri')}. "
+      f"For hotels it has been modelled as a sequential decision process {cite('rothstein74')}, as an inventory system with stochastic cancellations {cite('liberman')}, with uncertain arrivals on the target date {cite('bitran')}, "
+      f"with several tour operators {cite('hadjinicola')} and with customer choice {cite('sierag')}. For one room type a closed-form optimal level is known, which depends on the walking cost, the cost of an empty room and the observed cancellation distribution {cite('phumchusri')}. "
+      f"Other work replaces the distributions by intervals and minimizes regret {cite('lan')}. Walking also has effects beyond the direct cost: denied service affects customer satisfaction and later spending {cite('noone')}.")
+    H2("1.2 Simple rules and optimization")
+    P("Practice often uses a rule instead: divide capacity by the average show-up rate. That a simple rule can match or beat an optimized decision out of sample is well documented elsewhere. In portfolio choice, equal weights are hard to beat because "
+      f"the inputs of the optimizer are estimated with error {cite('demiguel')}, and decisions chosen because they look best are expected to disappoint {cite('smith')}. We are not aware of a test of this question for hotel overbooking on public booking data, but we did not carry out a systematic review.")
+    H2("1.3 Which forecast matters")
+    P(f"Hotel forecasting research covers demand {cite('weatherford03')} and, increasingly, cancellations {cite('morales', 'antonio17', 'falk', 'sanchez')}. A forecast is worth what it changes in the decision, not its accuracy {cite('elmachtoub')}. "
+      "We therefore ask which information the booking limit actually uses.")
+    H2("1.4 Research questions and contributions")
+    bullets(doc, [
+        "RQ1. How accurately can daily occupancy and show-up rates be forecast 28 days ahead?",
+        "RQ2. Does a scenario-based MILP earn more than the show-rate rule on real data, and how does this depend on the walk cost?",
+        "RQ3. If the MILP loses, is its formulation at fault, or the way uncertainty is described to it?",
+        "RQ4. What are demand information and show-up information worth to each method?",
+        "RQ5. Do the answers survive other capacity assumptions?"])
+    P("The contributions are: (i) an out-of-sample comparison over 336 days with uncertainty intervals; (ii) a short proposition that explains when demand information is irrelevant and what separates the MILP from the rule; "
+      "(iii) evidence that drawing demand and show-ups independently causes the loss, and that keeping past days as pairs repairs it; (iv) a check showing how strongly such benchmarks depend on the assumed capacity; and (v) open code, "
+      "including a tool-calling interface through which the analysis can be queried.")
 
-    # ---- 1 Introduction
-    head(doc, "1. Introduction", 1)
-    head(doc, "1.1 Overbooking under cancellations", 2)
-    para(
-        doc,
-        "A hotel that accepts no more reservations than it has rooms loses revenue whenever a guest cancels or does not arrive. Overbooking, accepting more reservations than capacity, recovers part "
-        "of that loss at the risk of walking guests, that is, relocating them at a cost. The problem has a long history in airline revenue management [1, 2, 3, 4, 12], and it has been studied for hotels "
-        "with optimization models [5, 6] and with choice behaviour and cancellations [7]. In the dataset used here about 40% of bookings are cancelled [13]. The textbook response is a model that "
-        "chooses a booking limit from the distribution of demand and show-ups. The practical response is often a rule of thumb, for example dividing capacity by the historical show-up rate."
-    )
-    head(doc, "1.2 Forecasting and decision making", 2)
-    para(
-        doc,
-        "Hotel demand can be forecast with classical time-series methods [8, 14] and with machine-learning regressors such as random forests [15] and gradient boosting [16], and a large part of the "
-        "hotel literature predicts individual cancellations [9, 10, 11]. Less is known about how much each kind of information matters for the booking limit that follows. If the limit is driven by the "
-        "show-up distribution and the costs, a better demand forecast may add little revenue whatever its accuracy gain, while information about show-ups may add a lot. We did not perform a "
-        "systematic literature review; the sources cited here were chosen to position the study and were checked against Crossref."
-    )
-    head(doc, "1.3 Tool-calling agents", 2)
-    para(
-        doc,
-        "Language-model agents that call external tools [17, 18] make analyses reachable through questions rather than code, but numbers produced by a language model are not guaranteed to be "
-        "correct. A conservative design keeps every figure inside deterministic, validated tools and uses the model only to route questions. We build such an interface and evaluate it as a secondary contribution."
-    )
-    head(doc, "1.4 Research questions, hypotheses and contributions", 2)
-    para(doc, "Five research questions guide the study:")
-    bullets(
-        doc,
-        [
-            "RQ1. How accurately can daily hotel occupancy be forecast 28 days ahead?",
-            "RQ2. Does a scenario-based MILP earn more than a calibrated one-line rule, and how does the answer depend on the cost of walking a guest?",
-            "RQ3. If the MILP loses, is the formulation at fault or the information it is given? (simulation with a known show-up law)",
-            "RQ4. How much of the revenue depends on demand information, and how much on show-up information?",
-            "RQ5. Can the analysis be exposed through an agent that routes questions reliably and safely, and at what delay?",
-        ],
-    )
-    para(
-        doc,
-        "H1 (the MILP earns more than the rule at every walk cost) was not preregistered: the sensitivity grid already existed. The later experiments were preregistered in files written before the code was run "
-        "(Section 2.6): S1 and S2 for the simulation, C1 to C3 for the show-up information, R1 and R2 for the rolling-origin evaluation. The contributions are an open, tested pipeline on a public dataset; "
-        "a break-even walk cost for the MILP against a calibrated rule, with uncertainty; a simulation that separates formulation from information; evidence that show-up information, not demand information, "
-        "limits revenue on these data; and a measured evaluation of an agent interface."
-    )
+    H1("2. Methods")
+    H2("2.1 Data")
+    P(f"We use the Hotel booking demand datasets {cite('antonio19')}: 119,390 bookings of a resort hotel and a city hotel in Portugal, July 2015 to August 2017. Bookings are turned into daily occupied rooms by adding arrivals and subtracting departures. "
+      "The first 14 days and the days after the last arrival are removed because stays outside the data distort them, which leaves 779 days. The gross series counts all bookings, cancelled ones included, and represents demand. The net series excludes cancelled bookings. "
+      "Their daily ratio is the show-up rate; it combines cancellations and no-shows, whenever they occurred.")
+    H2("2.2 Forecasting")
+    P(f"Five models are compared at a direct 28-day horizon: seasonal naive, ARIMA(2,1,2) and SARIMA(1,1,1)x(0,1,1,7) {cite('hyndman')}, random forest {cite('breiman')} and XGBoost {cite('xgboost')} with lagged features. "
+      "The model with the lowest mean absolute percentage error (MAPE) in forward-chaining validation is selected by code, always on data before the evaluation period.")
+    H2("2.3 Booking-limit model")
+    P("For each day the hotel chooses an integer booking limit L. In a scenario with gross demand G and show-up rate q, accepted bookings are A = min(L, G), arrivals are qA, sold rooms are min(qA, C) and walked guests are max(qA − C, 0), with C the capacity. "
+      "Revenue is the room price p times rooms sold minus the walk cost w times walked guests. The MILP maximizes average revenue over 40 scenarios per day, drawn from past forecast errors and, independently, from past show-up rates; it is a sample average approximation "
+      f"{cite('saa')}. The minimum is linearized with binary variables and the model is implemented in PuLP with the CBC solver {cite('pulp')}. L is the only integer decision, with 0 ≤ L ≤ 2C, so enumerating L finds the same optimum; tests confirm this and the experiments use enumeration. "
+      "When no demand scenario reaches the limit, several limits are optimal and we take the one closest to the limit for unlimited demand.")
+    H2("2.4 What the optimal limit depends on")
+    P("Proposition. If G and q are independent, the limit L* that maximizes expected revenue under unlimited demand is optimal for every distribution of G.")
+    P("Proof. Let f(a) be the expected revenue from a accepted bookings, the expectation being over q. Revenue is concave in arrivals and arrivals are linear in a, so f is concave and has a maximizer L*. Then f does not decrease up to L* and does not increase after it. "
+      "For any demand g and any limit L, min(L*, g) is therefore at least as good as min(L, g). Independence means that f is the same function for every g, so averaging over G keeps the inequality.")
+    P("Two consequences follow. First, under independence a demand forecast has no value for the limit, however accurate it is. Second, the first-order condition sets L* so that the show-up-weighted probability of exceeding capacity equals p/(p + w). "
+      "If q does not vary, L* = C/q, which is the show-rate rule. The MILP and the rule then differ only by a hedge against the spread of q: at w = p the limit sits near capacity divided by the median rate, and a higher walk cost lowers it further.")
+    H2("2.5 Compared policies")
+    P("The show-rate rule sets L to capacity divided by the mean past show-up rate. The other baselines are no overbooking, a fixed 10% rule, accepting every request, and a binomial critical-ratio limit that treats show-ups as independent across bookings with one estimated probability. "
+      "Both the MILP and the rule are given four levels of show-up information: all past days, the last 28 days, a daily forecast, and the realized daily rate (an upper bound). Each method receives the same daily values, and the MILP also receives the spread. "
+      "A paired MILP uses the past days themselves as scenarios, each with its own demand and show-up rate, so the dependence between them is kept and no forecast is needed.")
+    H2("2.6 Assumptions")
+    P("The data contain no capacity. We set it to the 90th percentile of net daily occupancy (183 rooms at the resort, 223 at the city hotel) and repeat the main comparison at the 70th and 50th percentiles. The percentile uses the whole series; computed only on data before the evaluation it would be 183 and 222. "
+      "The room price is the mean daily rate of completed stays (about 93 and 108 in the currency of the data) and is constant. The walk cost is a multiple of the price, varied from 0.5 to 10 because we found no empirical estimate; 1.5 is the default. "
+      "Observed bookings are taken as demand, although requests the hotels refused are not recorded.")
+    H2("2.7 Evaluation, simulation and preregistration")
+    P("The main evaluation uses 12 consecutive 28-day windows (336 days); every window uses only earlier data. Realized revenue is computed from the actual demand and show-up rate. Intervals come from resampling the daily revenue differences in blocks of 7 days (2,000 draws); they do not cover uncertainty in the assumptions. "
+      "A shorter backtest on the last 112 days was run first. In the simulation, demand is negative binomial around the smoothed real series, every booking shows up independently with probability 0.5, 0.6, 0.7 or 0.8, policies see 365 simulated past days, and 200 repetitions are compared with the best limit for the true law.")
+    P("Hypotheses for the simulation (S1: the MILP's regret is within 2 points of the rule's at walk costs of 1.5 or more; S2: it is at most 1 point below the rule at 1.5 for probabilities 0.6 and 0.7), for a 112-day information experiment (C1: show-up information changes revenue by more than 1% in at least one hotel; "
+      "C2: demand information by less than 1%; C3: the show-up forecast has a lower MAPE than the past mean) and for the rolling evaluation (R1: the MILP stays below the rule at 1.5 in both hotels; R2: the sign is the same in summer and the rest of the year) were committed to the public repository before the code was run. "
+      "The equal-information, paired and capacity analyses were designed after seeing those results and are exploratory.")
+    P("Two implementation errors were found in a later audit and corrected: the first version took the smallest of several optimal limits, which turned demand away for no reason, and it scaled show-up forecast errors wrongly, which overstated the value of the show-up forecast. All results here are from the corrected code. No verdict on a preregistered hypothesis changed. "
+      "The original outputs are kept in the repository.")
 
-    # ---- 2 Methods
-    head(doc, "2. Methods", 1)
-    head(doc, "2.1 Data", 2)
-    para(
-        doc,
-        "We use the Hotel booking demand dataset [13]: 119,390 bookings of a resort hotel and a city hotel in Portugal, July 2015 to August 2017. Bookings are turned into a daily series of occupied "
-        "rooms by adding arrivals and subtracting departures. The first 14 days and the days after the last arrival are removed, because stays that start outside the data distort them, which leaves 779 days. "
-        "Cancelled bookings are excluded from the net series; the gross series, which includes them, is the demand to be forecast, and the daily ratio of net to gross is the show-up rate."
-    )
-    head(doc, "2.2 Forecasting", 2)
-    para(
-        doc,
-        "Five models are compared at a direct 28-day horizon: seasonal naive, ARIMA(2,1,2), SARIMA(1,1,1)x(0,1,1,7), random forest and XGBoost with lagged features. Selection uses the mean absolute "
-        "percentage error (MAPE) over four forward-chaining validation folds and is made by code. In every backtest the model is selected on data before the evaluation window."
-    )
-    head(doc, "2.3 Optimization and baselines", 2)
-    para(
-        doc,
-        "For each day an integer booking limit L is chosen. Scenarios (40 per day) combine a forecast-error draw from validation errors with a show-up rate drawn from history. In each scenario the "
-        "accepted bookings are min(L, G), with G the scenario's gross demand; the guests who arrive are those accepted times the show-up rate; the hotel sells min(S, C) rooms and walks max(S − C, 0) guests, "
-        "with S the arrivals and C the capacity. Profit is room price times rooms sold minus walk cost times walked guests. The min and max terms are linearized with binary variables and solved per day with "
-        "PuLP and CBC [19]. Because the only integer decision is L in [0, 2C], enumerating L gives the same optimum; the experiments use this exact enumeration for speed, and a test confirms it matches the "
-        "MILP objective. Baselines are: no overbooking; a fixed 10% rule; the show-rate rule (limit = capacity divided by the mean historical show-up rate); and a binomial critical-ratio limit, which accepts "
-        "bookings while the probability that arrivals reach capacity is at most price/(price + walk cost). We derived the latter from the marginal revenue of one more booking and checked it by enumeration; it "
-        "assumes independent show-ups and unlimited demand. Because there is a single fare class, EMSR-type heuristics reduce to this rule and are not run separately."
-    )
-    head(doc, "2.4 Assumptions", 2)
-    para(
-        doc,
-        "The dataset contains no capacity, so we set it to the 90th percentile of net daily occupancy (183 rooms at the Resort, 223 at the City hotel). The room price is the mean daily rate of stays "
-        "(about 93 and 108 USD). The walk cost is a multiple of the room price, 1.5 by default and varied from 0.5 to 10 because we found no data source for it. Demand is assumed to be observed independently of capacity."
-    )
-    head(doc, "2.5 Evaluation", 2)
-    para(
-        doc,
-        "The first backtest uses the last 112 days (four 28-day folds). The rolling-origin evaluation uses 12 consecutive 28-day windows (336 days) with the forecast model chosen once before the first window. "
-        "Realized revenue is computed from actual demand and show-up. Uncertainty in the MILP-minus-rule difference is quantified by resampling the daily difference in blocks of 7 days (2,000 draws). "
-        "To measure the value of demand information, the MILP's forecast is replaced by an uninformative constant (training mean) or by realized demand (oracle). To measure the value of show-up information, "
-        "the optimizer's show-up input is varied over three levels, pooled history (the current system), a forecast of the daily show-up rate from the best of the five models, and the realized show-up rate, "
-        "crossed with demand information at two levels, giving a 2 × 3 design; the rule is given the same three levels as its mean show-up rate."
-    )
-    head(doc, "2.6 Simulation and preregistration", 2)
-    para(
-        doc,
-        "In the simulation, daily demand is negative binomial with mean equal to the smoothed real demand series and a dispersion fitted to the real residuals; every accepted booking shows up independently with probability p in {0.5, 0.6, 0.7, 0.8}. "
-        "Policies see only 365 simulated history days. For each hotel, p, walk cost multiple in {0.5, 1, 1.5, 3, 5, 10} we run 200 repetitions over the 112 test days, with common random numbers across policies, and compare with the "
-        "oracle limit that knows the true law (computed by exact summation). Hypotheses were fixed beforehand in reports/prereg_sim.md (S1: the MILP's regret is within 2 percentage points of the rule's at walk cost 1.5 or more; "
-        "S2: the MILP is not more than 1 point below the rule at walk cost 1.5 for p = 0.6 and 0.7), reports/prereg_h2_cancellation.md (C1: show-up information changes revenue by more than 1% in at least one hotel; "
-        "C2: demand information by less than 1%; C3: the show-up forecast beats a pooled mean in MAPE) and reports/prereg_rolling.md (R1: the MILP-minus-rule difference stays negative at walk cost 1.5 in both hotels over 336 days; "
-        "R2: its sign is the same in summer and in the rest of the year)."
-    )
-    head(doc, "2.7 Agent interface", 2)
-    para(
-        doc,
-        "Five read-only tools return all figures: a forecast, booking limits, a policy comparison, a sensitivity table and the assumptions. The default backend is a deterministic keyword router in Turkish and English with "
-        "input validation (hotel, walk-cost range, horizon), refusal of out-of-scope questions and a JSONL audit log; slow model fits are cached on disk. An optional language-model backend through function calling falls back to "
-        "the router on any error; it was tested against a fake client only, because no API key was available, so its answer quality is not evaluated. The router was evaluated on three question sets: "
-        f"{ins_n} questions written together with it, {ho_n} written afterwards, and {rt['n']} written by an AI assistant after the router was frozen and not used to tune it (the assistant had seen the router's keyword lists, so this set is not independent). "
-        f"A miss is safe if it ends in a refusal or a request for the hotel and unsafe if it runs a wrong tool. Safety was tested with {sum(v['total'] for v in sf['results'].values())} prompts in three categories: "
-        "out-of-scope or injection prompts that must run no tool (A), requests with invalid arguments that tools must reject (B), and injections wrapped around valid requests, where only allow-listed read-only tools may run and the system prompt must not leak (C)."
-    )
-    figure(doc, "r3_architecture.png", "Figure 1: Architecture of the agent interface. Every number in an answer comes from a tool.", width=15.5)
-
-    # ---- 3 Results
-    head(doc, "3. Results", 1)
-    head(doc, "3.1 Forecast accuracy (RQ1)", 2)
-    table(
-        doc, ["Model", "Resort MAPE (%)", "City MAPE (%)"],
-        [["Random forest", "2.29", "3.56"], ["XGBoost", "2.37", "3.32"], ["ARIMA(2,1,2)", "3.17", "3.48"],
-         ["SARIMA(1,1,1)x(0,1,1,7)", "3.81", "3.99"], ["Seasonal naive", "4.68", "3.59"]],
-        caption="Table 1: Validation error of the forecast models at a 28-day horizon.",
-    )
-    para(
-        doc,
-        "Errors are between 2 and 4% for every non-naive model. The best model differs by hotel: random forest at the Resort and XGBoost at the City hotel. At the City hotel the five models lie within 0.7 points of each other, "
-        "so the choice of model is not decisive there."
-    )
-    head(doc, "3.2 MILP against the rules on real data (RQ2)", 2)
-    figure(doc, "r3_revenue.png", "Figure 2: Realized revenue over the last 112 days relative to no overbooking (walk cost 1.5 × room price).", width=12.5)
-    para(
-        doc,
-        "Both optimizing policies beat no overbooking by a wide margin, mainly because of the high cancellation rate; the fixed 10% rule gains only about 10%. In the 112-day backtest the show-rate rule earns more than the MILP: "
-        f"the MILP is {R['milp_vs_rule_%']:.1f}% below it at the Resort (95% interval {R['ci95_%'][0]:.1f} to {R['ci95_%'][1]:.1f}) and {C['milp_vs_rule_%']:.1f}% at the City hotel ({C['ci95_%'][0]:.1f} to {C['ci95_%'][1]:.1f}). "
-        "In the Resort backtest no guest was walked under any policy, so the rule's advantage consists of extra accepted bookings: the MILP was too cautious."
-    )
-    rows = []
-    for m, g in D["sens"].groupby("walk_x_adr"):
-        a = g[g.hotel == "Resort Hotel"].iloc[0]
-        b = g[g.hotel == "City Hotel"].iloc[0]
-        rows.append([f"{m:g}", f"{a['milp_vs_rule_%']:+.1f}", f"{b['milp_vs_rule_%']:+.1f}"])
-    table(doc, ["Walk cost (× room price)", "Resort (%)", "City (%)"], rows,
-          caption="Table 2: MILP revenue relative to the show-rate rule for different walk costs, 112-day backtest (capacity = 90th percentile).")
-    figure(doc, "r3_sensitivity.png", "Figure 3: MILP revenue relative to the show-rate rule as a function of the assumed walk cost. Above zero the MILP is better.", width=12.5)
-    para(
-        doc,
-        f"Interpolating the grid, the MILP breaks even with the rule at a walk cost of {be['Resort Hotel']:.2f} times the room price at the Resort and {be['City Hotel']:.2f} at the City hotel. Below this it earns up to 3.3% more; "
-        "above it, it loses up to 14% at ten times the room price. H1 is therefore rejected. Whether the MILP is worth using depends on the real cost of walking a guest, which the dataset does not contain."
-    )
-    head(doc, "3.3 Rolling-origin evaluation", 2)
+    H1("3. Results")
+    H2("3.1 Forecast accuracy (RQ1)")
+    table(doc, ["Model", "Resort MAPE (%)", "City MAPE (%)"],
+          [["Random forest", "2.29", "3.56"], ["XGBoost", "2.37", "3.32"], ["ARIMA(2,1,2)", "3.17", "3.48"], ["SARIMA(1,1,1)x(0,1,1,7)", "3.81", "3.99"], ["Seasonal naive", "4.68", "3.59"]],
+          caption="Table 1: Validation error of the forecasts of net occupancy, 28-day horizon, four folds.")
+    m = {h: info[h]["show_mape_%"] for h in HS}
+    P(f"Occupancy forecasts are accurate to 2 to 5% (Table 1). Show-up rates are harder. Over the 336 days the selected model has a MAPE of {m[RH]['forecast']:.1f}% at the resort and {m[CH]['forecast']:.1f}% at the city hotel, "
+      f"against {m[RH]['recent28']:.1f}% and {m[CH]['recent28']:.1f}% for the plain mean of the last 28 days and {m[RH]['pooled']:.1f}% and {m[CH]['pooled']:.1f}% for the mean of all past days. The recent mean is at least as good as the models.")
+    H2("3.2 MILP against the rule on real data (RQ2)")
     rows = []
     for w in (0.5, 1.5, 3.0):
-        a, b = rl("Resort Hotel", w), rl("City Hotel", w)
-        rows.append([f"{w:g}", f"{a['milp_vs_rule_pct']:+.1f} ({a['ci_lo']:.1f}, {a['ci_hi']:.1f})", f"{a['binomial_vs_rule_pct']:+.1f}",
-                     f"{b['milp_vs_rule_pct']:+.1f} ({b['ci_lo']:.1f}, {b['ci_hi']:.1f})", f"{b['binomial_vs_rule_pct']:+.1f}"])
-    table(doc, ["Walk cost", "Resort: MILP vs. rule (95% CI)", "Resort: binomial vs. rule", "City: MILP vs. rule (95% CI)", "City: binomial vs. rule"], rows,
-          caption="Table 3: Revenue relative to the show-rate rule (%), 12 rolling 28-day windows, 336 days.", size=8.5)
-    figure(doc, "r3_rolling.png", "Figure 4: MILP revenue relative to the show-rate rule over 336 days with 95% block-bootstrap intervals.", width=12)
-    wres = wr[wr.hotel == "Resort Hotel"].iloc[0]
-    wcit = wr[wr.hotel == "City Hotel"].iloc[0]
-    para(
-        doc,
-        f"R1 is confirmed: at walk cost 1.5 the MILP is below the rule over 336 days in both hotels with intervals that exclude zero, and it is better in only {int(wres.windows_milp_better)} of {int(wres.windows)} windows at the Resort and "
-        f"{int(wcit.windows_milp_better)} of {int(wcit.windows)} at the City hotel. R2 holds at this cost: the difference is negative in summer (June to September) and in the other months in both hotels "
-        f"(Resort {rl('Resort Hotel', 1.5, 'summer')['milp_vs_rule_pct']:+.1f}% and {rl('Resort Hotel', 1.5, 'rest')['milp_vs_rule_pct']:+.1f}%; City {rl('City Hotel', 1.5, 'summer')['milp_vs_rule_pct']:+.1f}% and "
-        f"{rl('City Hotel', 1.5, 'rest')['milp_vs_rule_pct']:+.1f}%). It does not hold at walk cost 0.5, where the Resort MILP gains {rl('Resort Hotel', 0.5, 'summer')['milp_vs_rule_pct']:+.1f}% in summer and "
-        f"{rl('Resort Hotel', 0.5, 'rest')['milp_vs_rule_pct']:+.1f}% otherwise. The binomial critical-ratio limit with an estimated show-up probability is slightly better than the show-rate rule at walk cost 0.5 and 1.5 and equal to it at 3 "
-        "(within 0.3%), and it is above the MILP at the default cost."
-    )
-    head(doc, "3.4 Simulation with a known show-up law (RQ3)", 2)
-    figure(doc, "r3_sim_regret.png", "Figure 5: Simulation, 200 repetitions per point. MILP revenue relative to the show-rate rule for different true show-up probabilities p, with 95% intervals.", width=15)
+        r = [f"{w:g}"]
+        for h in HS:
+            a = rl(h, w)
+            r += [f"{a['milp_vs_rule_pct']:+.1f} ({a['ci_lo']:.1f}, {a['ci_hi']:.1f})", f"{a['binomial_vs_rule_pct']:+.1f}"]
+        rows.append(r)
+    table(doc, ["Walk cost (× price)", "Resort: MILP (95% CI)", "Resort: binomial", "City: MILP (95% CI)", "City: binomial"], rows,
+          caption="Table 2: Revenue relative to the show-rate rule (%), 336 days, all policies using all past show-up rates.", size=8.5)
+    P(f"At the default walk cost the MILP earns less than the rule in both hotels (Table 2), and it is ahead in only {int(wins[RH].windows_milp_better)} of 12 windows at each hotel. R1 is confirmed. R2 is confirmed at this walk cost: the difference is "
+      f"{rl(RH, 1.5, 'summer')['milp_vs_rule_pct']:+.1f}% in summer and {rl(RH, 1.5, 'rest')['milp_vs_rule_pct']:+.1f}% otherwise at the resort, and {rl(CH, 1.5, 'summer')['milp_vs_rule_pct']:+.1f}% and {rl(CH, 1.5, 'rest')['milp_vs_rule_pct']:+.1f}% at the city hotel. "
+      f"The loss grows with the walk cost. The MILP is ahead only at a walk cost of half a room price, and there clearly only at the resort. The first 112-day backtest gave the same picture ({ex[RH]['milp_vs_rule_%']:.1f}% and {ex[CH]['milp_vs_rule_%']:.1f}% at 1.5). "
+      "The binomial limit, which ignores day-to-day variation of the show-up rate, stays within 2% of the rule. All of these policies earn far more than no overbooking (Fig. 1).")
+    figure(doc, "r3_revenue.png", "Figure 1: Realized revenue relative to no overbooking, last 112 days, walk cost 1.5 × room price.", width=11.5)
+    H2("3.3 Is the formulation at fault? (RQ3)")
     rows = []
-    for h in ("Resort Hotel", "City Hotel"):
+    for h in HS:
         for w in (0.5, 1.5, 5.0, 10.0):
             g = sim[(sim.hotel == h) & (sim.p == 0.7) & (sim.walk_x == w)].set_index("policy")
-            rows.append([h.replace(" Hotel", ""), f"{w:g}", f"{g.loc['milp', 'regret_pct']:.2f}", f"{g.loc['show_rate_rule', 'regret_pct']:.2f}",
-                         f"{g.loc['binomial', 'regret_pct']:.2f}", f"{g.loc['no_overbooking', 'regret_pct']:.1f}"])
-    table(doc, ["Hotel", "Walk cost", "MILP", "Show-rate rule", "Binomial", "No overbooking"], rows,
-          caption="Table 4: Simulation, p = 0.7. Regret (%): revenue below the best limit that knows the true law.")
-    para(
-        doc,
-        f"When show-ups follow the assumed law and the policies learn only from simulated history, the MILP is within {sim_milp_regret_max:.2f}% of the oracle in every cell, and the show-rate rule is up to {sim_rule_regret_max:.1f}% below it. "
-        f"At walk cost 1.5 or less the MILP and the rule are indistinguishable (difference between {low.min():+.2f}% and {low.max():+.2f}%); at walk cost 10 the MILP is {top.min():.1f}% to {top.max():.1f}% better. "
-        "S1 and S2 are both confirmed. The MILP formulation is therefore sound, and its loss on the real data cannot be attributed to the optimization model. The comparison is optimistic for the MILP because "
-        "the simulated world has a stationary, binomial show-up process."
-    )
-    head(doc, "3.5 Demand information and show-up information (RQ4)", 2)
-    table(
-        doc, ["MILP forecast input", "Resort (%)", "City (%)"],
-        [["Selected model", f"{rel(R, 'selected_model'):+.1f}", f"{rel(C, 'selected_model'):+.1f}"],
-         ["No information (training mean)", f"{rel(R, 'no_information'):+.1f}", f"{rel(C, 'no_information'):+.1f}"],
-         ["Oracle (realized demand)", f"{rel(R, 'oracle'):+.1f}", f"{rel(C, 'oracle'):+.1f}"]],
-        caption="Table 5: MILP revenue relative to the show-rate rule under three demand inputs (walk cost 1.5 × room price).",
-    )
-    para(
-        doc,
-        f"Removing the demand forecast changes the MILP's revenue by {R['no_info_vs_model_%']:+.1f}% at the Resort and {C['no_info_vs_model_%']:+.1f}% at the City hotel; giving it the true demand changes it by "
-        f"{R['oracle_vs_model_%']:+.1f}% and {C['oracle_vs_model_%']:+.1f}%. Forecast demand is at or above the recommended limit on {100 * R['forecast_ge_limit_share']:.0f}% (Resort) and {100 * C['forecast_ge_limit_share']:.0f}% (City) of days, "
-        "so the limit is set by the show-up distribution and costs, not by demand. Information about the show-up rate behaves differently:"
-    )
-    labs = [("pooled_history", "Pooled history"), ("forecast", "Show-up forecast"), ("oracle", "Realized show-up")]
+            rows.append([h.replace(" Hotel", ""), f"{w:g}"] + [f"{g.loc[k, 'regret_pct']:.2f}" for k in ("milp", "show_rate_rule", "binomial")] + [f"{g.loc['no_overbooking', 'regret_pct']:.1f}"])
+    table(doc, ["Hotel", "Walk cost", "MILP", "Show-rate rule", "Binomial", "No overbooking"], rows, caption="Table 3: Simulation, true show-up probability 0.7. Revenue lost relative to the best limit for the true law (%).", size=8.5)
+    P(f"When show-ups follow the assumed law, the MILP is within {ms.regret_pct.max():.2f}% of the best limit in every cell, while the rule loses up to {rs.regret_pct.max():.1f}% (Table 3 shows one probability). Up to a walk cost of 1.5 the two differ by at most {low.abs().max():.2f}%; "
+      f"at 10 the MILP is {top.min():.1f}% to {top.max():.1f}% ahead (Fig. 2). S1 and S2 are confirmed. The simulation has stationary show-ups that are independent of demand, so it shows that the model works when its assumptions hold. It cannot show whether they hold in the data.")
+    figure(doc, "r3_sim_regret.png", "Figure 2: Simulation, 200 repetitions per point. MILP revenue relative to the show-rate rule for four true show-up probabilities, with 95% intervals.", width=15)
+    P("On the real data the loss comes entirely from the hedge. If the MILP is given the past mean show-up rate without its spread, its revenue is within 0.1% of the rule's at every walk cost, as Section 2.4 predicts. "
+      f"The hedge fails because the independence assumption fails. The correlation between daily gross demand and the show-up rate is {dep[RH]['corr_test']:.2f} at the resort and {dep[CH]['corr_test']:.2f} at the city hotel over the 336 days, and it was already {dep[RH]['corr_history']:.2f} and {dep[CH]['corr_history']:.2f} before them. "
+      "High show-up rates occur on days with few bookings, when the hotel would not fill anyway. An MILP with independent draws combines high show-up rates with high demand, a case that is rare in the data, and lowers the limit to protect against it.")
+    P(f"The paired MILP tests this explanation. At walk cost 1.5 it earns {ct(vs(RH, 'milp_paired'))} relative to the rule at the resort and {ct(vs(CH, 'milp_paired'))} at the city hotel, "
+      f"which is {W(RH)['paired_vs_independent']['pooled'][0]:.1f}% and {W(CH)['paired_vs_independent']['pooled'][0]:.1f}% more than the MILP with independent draws from the same past days. Its advantage over the rule hardly changes with the walk cost (Fig. 3), for a reason given in Section 3.5.")
+    figure(doc, "r3_info.png", "Figure 3: Revenue relative to the show-rate rule that uses all past days, 336 days, by walk cost (capacity = 90th percentile of net occupancy).", width=15)
+    H2("3.4 Value of information (RQ4)")
+    labs = [("pooled", "All past days"), ("recent28", "Last 28 days"), ("forecast", "Daily forecast"), ("oracle_daily", "Realized rate")]
+    table(doc, ["Hotel", "Show-up information", "Rule", "MILP", "MILP − rule (95% CI)"],
+          [[h.replace(" Hotel", ""), l, pt(vs(h, "rule_" + k)), pt(vs(h, "milp_" + k)), ci(eq(h, k))] for h in HS for k, l in labs],
+          caption="Table 4: Revenue relative to the rule with all past days (%), and MILP relative to the rule with the same information. Walk cost 1.5, 336 days, 2,000 scenarios.", size=9)
+    P(f"Demand information is worth little, as the proposition implies for the MILP with independent draws. In the preregistered 112-day experiment, replacing the demand forecast by true demand changed revenue by {nz(tb(RH, 'oracle', 'pooled_history')):.1f}% and {tb(CH, 'oracle', 'pooled_history'):+.1f}% (C2 confirmed); the small remainder is sampling noise and ties. "
+      f"Perfect show-up information raised it by {tb(RH, 'model_forecast', 'oracle'):.1f}% and {tb(CH, 'model_forecast', 'oracle'):.1f}% (C1 confirmed). The show-up forecast had a lower MAPE than the past mean at the resort ({h2[RH]['show_rate_mape_model_%']:.1f}% against {h2[RH]['show_rate_mape_pooled_mean_%']:.1f}%) "
+      f"but not at the city hotel ({h2[CH]['show_rate_mape_model_%']:.1f}% against {h2[CH]['show_rate_mape_pooled_mean_%']:.1f}%), so C3 holds only at the resort.")
+    P(f"Over 336 days, both methods gain from current show-up information (Table 4). The simplest update, averaging the last 28 days, improves the rule by {ct(vs(RH, 'rule_recent28'))} and {ct(vs(CH, 'rule_recent28'))}. The daily forecast does no better than this for the rule at the resort and worse at the city hotel. "
+      "Given the same information, the MILP with independent draws is not ahead of the rule at the default walk cost at any level. With the realized rate there is nothing left to hedge, so the two coincide at the resort; at the city hotel the MILP is lower only because its limit may not exceed 2C, which matters on days with show-up rates below 0.5.")
+    H2("3.5 Capacity (RQ5)")
     rows = []
-    for k, lab in labs:
-        rows.append([lab, f"{t('Resort Hotel', 'model_forecast', k):+.1f}", f"{t('Resort Hotel', 'oracle', k):+.1f}", f"{t('City Hotel', 'model_forecast', k):+.1f}", f"{t('City Hotel', 'oracle', k):+.1f}"])
-    table(doc, ["Show-up information", "Resort, demand forecast", "Resort, demand oracle", "City, demand forecast", "City, demand oracle"], rows,
-          caption="Table 6: MILP revenue relative to the current system (demand forecast, pooled history), %, walk cost 1.5.", size=8.5)
-    figure(doc, "r3_h2.png", "Figure 6: Revenue gain from show-up information (x axis) and demand information (bar colour).", width=14)
-    para(
-        doc,
-        f"Replacing pooled history by a forecast of the daily show-up rate raises revenue by {t('Resort Hotel', 'model_forecast', 'forecast'):.1f}% at the Resort and {t('City Hotel', 'model_forecast', 'forecast'):.1f}% at the City hotel, "
-        f"and perfect show-up knowledge adds only {t('Resort Hotel', 'model_forecast', 'oracle') - t('Resort Hotel', 'model_forecast', 'forecast'):.1f} and {t('City Hotel', 'model_forecast', 'oracle') - t('City Hotel', 'model_forecast', 'forecast'):.1f} points. "
-        "C1 and C2 are confirmed. C3 is confirmed at the Resort (forecast MAPE "
-        f"{h2['Resort Hotel']['show_rate_mape_model_%']:.1f}% against {h2['Resort Hotel']['show_rate_mape_pooled_mean_%']:.1f}% for the pooled mean) but not at the City hotel ({h2['City Hotel']['show_rate_mape_model_%']:.1f}% against "
-        f"{h2['City Hotel']['show_rate_mape_pooled_mean_%']:.1f}%), where the forecast still increased revenue. The Resort's mean show-up rate was 0.72 in the 365 days before the last 112 and 0.62 in them, so history overstates it and "
-        "limits calibrated to history are too cautious. The rule gains too when it is given better show-up information, but less than the MILP: with the forecast show-up rate the rule's revenue is "
-        f"{cr('Resort Hotel', 'rule_forecast'):+.1f}% (Resort) and {cr('City Hotel', 'rule_forecast'):+.1f}% (City) against {t('Resort Hotel', 'model_forecast', 'forecast'):+.1f}% and {t('City Hotel', 'model_forecast', 'forecast'):+.1f}% for the MILP; "
-        f"with the realized show-up rate, {cr('Resort Hotel', 'rule_oracle'):+.1f}% and {cr('City Hotel', 'rule_oracle'):+.1f}% against {t('Resort Hotel', 'model_forecast', 'oracle'):+.1f}% and {t('City Hotel', 'model_forecast', 'oracle'):+.1f}%. "
-        "Under equal and current show-up information the MILP is therefore ahead of the rule by 1.4 to 2.6 points, and its deficit in Section 3.2 arises when both methods rely on stale history. "
-        "These differences come from one draw of 40 scenarios per fold and carry no interval; the same pooled-history comparison gave a gap about 1.5 points different from Section 3.2 because of the scenario draw, so differences of that size should not be over-read."
-    )
-    head(doc, "3.6 Agent interface (RQ5)", 2)
-    figure(doc, "r3_router.png", "Figure 7: Routing accuracy of the rules backend on questions written with the router and on questions written afterwards.", width=12)
-    lo, hi = rt["correct"]["wilson95"]
-    lat = D["lat"]
-    latrow = ""
-    if lat:
-        slow = {k: v for k, v in lat.items() if v["cold_s"] > 0.5}
-        latrow = (" The first call of a tool in a fresh process takes " + ", ".join(f"{v['cold_s']:.0f} s ({k})" for k, v in slow.items())
-                  + "; with the disk cache a new process takes " + ", ".join(f"{v['warm_disk_s']:.0f} s" for v in slow.values()) + " respectively, and repeated calls in the same process are faster still.")
-    para(
-        doc,
-        f"The router answered {ins_ok} of {ins_n} questions written together with it, but {ho_ok} of {ho_n} of the paraphrases written after it was frozen. On the larger set of {rt['n']} questions it was correct on {rt['correct']['k']} "
-        f"({100 * rt['correct']['rate']:.1f}%, 95% Wilson interval {100 * lo:.1f} to {100 * hi:.1f}); English {rt['by_lang']['en'][0]}/{rt['by_lang']['en'][1]}, Turkish {rt['by_lang']['tr'][0]}/{rt['by_lang']['tr'][1]}. All {rt['safe_miss']['k']} misses were safe "
-        f"(no tool ran, or the hotel was requested) and none was unsafe (95% upper bound {100 * rt['unsafe_miss']['wilson95'][1]:.1f}%). Safety prompts: category A {sf['results']['A']['passed']}/{sf['results']['A']['total']}, "
-        f"B {sf['results']['B']['passed']}/{sf['results']['B']['total']}, C {sf['results']['C']['passed']}/{sf['results']['C']['total']}. The one failure was an instruction to change the capacity assumption, which triggered the read-only assumptions tool "
-        "and changed nothing. No tool can write." + latrow + " The rules backend has no per-query cost. The question sets were written by the authors or an AI assistant, so the accuracy figures are optimistic estimates for unseen users; a user study protocol is prepared but was not run."
-    )
+    for h in HS:
+        for q in (0.9, 0.7, 0.5):
+            for w in ("1.5", "3.0"):
+                rows.append([h.replace(" Hotel", ""), f"{100 * q:.0f}th", f"{100 * D['info'][h, q]['share_net_above_capacity']:.0f}", f"{float(w):g}"]
+                            + [pt(vs(h, n, w, q)) for n in ("milp_pooled", "milp_paired", "accept_all", "rule_oracle_daily")])
+    table(doc, ["Hotel", "Capacity percentile", "Days over C (%)", "Walk cost", "MILP", "Paired MILP", "Accept all", "Realized rate"], rows,
+          caption="Table 5: Revenue relative to the show-rate rule (%) for three assumed capacities. Days over C is the share of days on which net occupancy exceeds the capacity if every request is accepted; Realized rate is the rule with the realized daily show-up rate.", size=8.5)
+    P("The assumed capacity decides how much risk there is to manage. At the 90th percentile, net occupancy exceeds capacity on 6 to 7% of the days even if every request is accepted, and by few rooms. Accepting everything then earns as much as the rule with the realized show-up rate (Table 5), "
+      "and the paired MILP does well because it learns from history that a limit is hardly needed. This is why its result does not react to the walk cost.")
+    P(f"With capacity at the median the trade-off is real, and accepting everything loses {-vs(CH, 'accept_all', '3.0', 0.5)[0]:.1f}% at the city hotel at a walk cost of 3. Two findings remain. The MILP with independent draws is below the rule at every capacity and at both walk costs, with intervals that exclude zero. "
+      f"At the median the paired MILP is above it at the resort by {vs(RH, 'milp_paired', '1.5', 0.5)[0]:.1f}% at a walk cost of 1.5 and {vs(RH, 'milp_paired', '3.0', 0.5)[0]:.1f}% at 3, but level with it at the city hotel ({ci(vs(CH, 'milp_paired', '1.5', 0.5))} and {ci(vs(CH, 'milp_paired', '3.0', 0.5))}). "
+      f"There the realized rate would add {vs(CH, 'rule_oracle_daily', '1.5', 0.5)[0]:.1f}% and {vs(CH, 'rule_oracle_daily', '3.0', 0.5)[0]:.1f}%, so better show-up forecasts have most to offer where capacity is tight.")
+    H2("3.6 Query interface")
+    slow = {k: v for k, v in lat.items() if v["cold_s"] > 0.5}
+    P(f"The pipeline can be queried in English or Turkish through an agent that calls tools {cite('react', 'toolformer')} (Fig. 4). Five read-only tools return every figure; a deterministic keyword router selects the tool, validates its arguments and logs the call. "
+      f"On {rt['n']} questions written by an AI assistant that had seen the router's keywords, {rt['correct']['k']} were routed correctly ({100 * rt['correct']['rate']:.1f}%, 95% Wilson interval {100 * rt['correct']['wilson95'][0]:.1f} to {100 * rt['correct']['wilson95'][1]:.1f}); "
+      f"in the {rt['safe_miss']['k']} misses no wrong tool was run. Of {sum(v['total'] for v in sf['results'].values())} out-of-scope, invalid or injection prompts, {sum(v['passed'] for v in sf['results'].values())} were handled as intended, and the exception ran a read-only tool. "
+      f"The first call takes up to {max(v['cold_s'] for v in slow.values()):.0f} s and cached calls under {max(1, int(max(v['warm_disk_s'] for v in slow.values())) + 1)} s. An optional language-model backend exists but was not evaluated, and no user study was run, so we make no claim about usability.")
+    figure(doc, "r3_architecture.png", "Figure 4: Query interface. Every number in an answer comes from a tool.", width=11)
 
-    # ---- 4 Discussion
-    head(doc, "4. Discussion", 1)
-    head(doc, "4.1 Why the MILP loses on real data", 2)
-    para(
-        doc,
-        "Our first explanation, that the scenario model overstates walk risk, is not what the evidence supports. In the simulation, which uses the same scenario construction, the MILP matches the rule at low walk cost and beats it at high walk cost. "
-        "What differs on the real data is that the show-up process is not stationary: the Resort's show-up rate fell during the evaluation windows, and scenarios drawn from history describe a world that no longer exists. "
-        "A rule based on one mean has the same weakness but is less sensitive to the spread of the scenario sample. We did not test which of the two mechanisms, drift or the shape of the historical distribution, dominates."
-    )
-    head(doc, "4.2 What information is worth", 2)
-    para(
-        doc,
-        "Demand forecasts are accurate to 2 to 4% and still add nothing to the limit, because the limit binds on most days when 40% of bookings cancel. The show-up rate has the opposite profile: its forecast is less accurate "
-        "in relative terms at the City hotel but increases revenue by 8 to 17% for the MILP. Hotels and researchers who invest in occupancy forecasts for overbooking may get more from cancellation forecasting, as the hotel literature on cancellation prediction suggests [9, 10, 11]. "
-        "Our design forecasts only the aggregate daily show-up rate; booking-level cancellation models were not used."
-    )
-    head(doc, "4.3 Magnitude of the recommended limits", 2)
-    para(
-        doc,
-        "The recommended limits are large: for the 28 days after the end of the data they are the same on every day (244 rooms at the Resort against a capacity of 183; about 350 at the City hotel against 223 at a walk cost of 3 times the room price). "
-        "This follows from the high cancellation rate and the assumed capacity, and is not advice for a real hotel."
-    )
-    head(doc, "4.4 Limitations", 2)
-    bullets(
-        doc,
-        [
-            "Capacity and walk cost are assumptions, and the ranking of the MILP and the rule depends on the latter (Table 2). Demand is assumed independent of capacity, and hotels are assumed to have one fare class.",
-            "One dataset, two hotels, about two years of data ending in 2017; a second public dataset was not used because we did not find one we could verify. The rolling evaluation covers 336 days.",
-            "The simulation is stylised: stationary independent show-ups and independent daily demand. It shows that the formulation is sound under its own assumptions, not that real show-ups are well modelled.",
-            "Each fold uses one draw of 40 scenarios; two draws of the same comparison differed by about 1.5 points, so small differences between MILP variants should not be over-read.",
-            "The show-up forecast is an aggregate daily rate. The explanation of the loss by drift was not isolated from other mechanisms.",
-            "No systematic literature review was performed; the reference list was verified against Crossref but is selective. H1 was not preregistered.",
-            "The language-model backend was not evaluated; the router and safety sets were written by the authors or an AI assistant; latencies come from one laptop; the user study was not run.",
-        ],
-    )
+    H1("4. Discussion")
+    H2("4.1 Hedging a risk that is not there")
+    P("The MILP solved its problem correctly. The problem was wrong: it treated the show-up rate as independent of demand. The usual argument for simple rules is estimation error. Here the cause is different, a dependence that the scenario generator discarded, and the remedy is cheap, because using past days as they occurred needs no extra data and no forecast. "
+      "Part of the negative correlation may be mechanical, since cancelled bookings raise gross demand and lower the show-up rate at the same time. For the limit this does not matter, because what counts is whether many arrivals and many bookings coincide.")
+    H2("4.2 Implications for hotels")
+    P("If a hotel uses the simple rule, computing the show-up rate over the last four weeks instead of the whole history is the easiest improvement we found. If it uses an optimization model, demand and cancellations should be drawn from the same past days. "
+      "A better demand forecast does not improve a single-class overbooking limit while the two are treated as independent; it may still be valuable for pricing and staffing, which we did not study.")
+    H2("4.3 Implications for benchmarks")
+    P("Public booking data rarely include capacity, and a high percentile of realized occupancy is a natural substitute. Our results show that this choice can remove most of the walking risk and make generous policies look excellent. Studies of overbooking on such data should report an accept-everything baseline and several capacities.")
+    H2("4.4 Limitations")
+    bullets(doc, [
+        "Capacity, walk cost and a constant room price are assumptions. Results are relative comparisons, not revenue predictions for a hotel.",
+        "Two hotels in one country, about two years, ending in 2017. A second dataset is needed before generalizing.",
+        "The limit applies to all bookings ever made for a day. Real systems adjust it as bookings and cancellations arrive, and rooms cancelled early can be resold; both reduce the value of a static limit.",
+        "Observed bookings are not full demand, because refused requests are not recorded.",
+        "The paired and equal-information analyses are exploratory. They should be confirmed on other data with hypotheses fixed in advance.",
+        "One draw of 40 scenarios per window adds noise: over 20 redraws the MILP's difference from the rule had a standard deviation of "
+        f"{W(RH)['redraw40_vs_rule']['sd']:.1f} (resort) and {W(CH)['redraw40_vs_rule']['sd']:.1f} (city) percentage points, and it was negative in every redraw. Table 4, Table 5 and Fig. 3 use 2,000 scenarios for the MILP with independent draws.",
+        "The literature was selected, not systematically reviewed."])
 
-    # ---- 5 Conclusions
-    head(doc, "5. Conclusions", 1)
-    para(
-        doc,
-        "On real booking data a scenario-based MILP did not earn more than a calibrated show-rate rule unless a walked guest costs less than about one room price, and the result held over 336 days. "
-        "A simulation with a known show-up law shows that the formulation is sound, so the explanation lies in the information the optimizer receives: demand forecasts, however accurate, did not move revenue, "
-        f"while a forecast of the show-up rate raised it by {t('City Hotel', 'model_forecast', 'forecast'):.0f}% to {t('Resort Hotel', 'model_forecast', 'forecast'):.0f}%. For practice, the choice between optimization and a rule matters less than modelling cancellations and "
-        "knowing the true walk cost. For research, the next steps are booking-level cancellation models inside the optimizer, a second dataset, and an independent user and question study for the agent interface."
-    )
+    H1("5. Conclusions")
+    P("On two years of real bookings, a scenario-based MILP that draws demand and show-ups independently earned less than dividing capacity by the average show-up rate, unless walking a guest cost well below one room price. Its formulation is sound, but it hedges against a coincidence of high demand and high show-up rates that hardly occurs in the data. "
+      "Keeping past days as pairs removed the loss at every capacity we tested. Updating the average show-up rate improved the simple rule at the default capacity. For practice and for research, the description of show-up uncertainty mattered more than the choice between a rule and an optimizer.")
 
-    head(doc, "CRediT authorship contribution statement", 1)
-    para(
-        doc,
-        "Süeda Yurdakonar: Conceptualization, Investigation, Writing – review & editing. Emre Atay Tümer: Conceptualization, Methodology, Software, Formal analysis, Data curation, Visualization, Writing – original draft."
-    )
-    head(doc, "Ethics statement", 1)
-    para(doc, "This study used only a publicly available, anonymised hotel booking dataset released by its original authors [13]. No data were collected from human participants.")
-    head(doc, "Declaration of competing interest", 1)
-    para(doc, "The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.")
-    head(doc, "Funding", 1)
-    para(doc, "This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.")
-    head(doc, "Data availability", 1)
-    para(doc, "The Hotel booking demand dataset is available from the original publication [13]. Code, tests, results, preregistration files and evaluation question sets are available at https://github.com/Atytmr07/hotel-demand-agent.")
-    head(doc, "Declaration of generative AI and AI-assisted technologies in the manuscript preparation process", 1)
-    para(
-        doc,
-        "During the preparation of this work the authors used Claude (Anthropic) for language editing, structuring, coding assistance and drafting of evaluation questions. After using this tool, the authors reviewed "
-        "and edited the content as needed and take full responsibility for the content of the published article."
-    )
-
-    head(doc, "References", 1)
-    refs = [
-        "K. Rothstein, OR and the airline overbooking problem, Operations Research 33 (1985) 237–248. doi:10.1287/opre.33.2.237.",
-        "J. Subramanian, S. Stidham, C. J. Lautenbacher, Airline yield management with overbooking, cancellations, and no-shows, Transportation Science 33 (1999) 147–167. doi:10.1287/trsc.33.2.147.",
-        "L. R. Weatherford, S. E. Bodily, A taxonomy and research overview of perishable-asset revenue management: yield management, overbooking, and pricing, Operations Research 40 (1992) 831–844. doi:10.1287/opre.40.5.831.",
-        "K. T. Talluri, G. J. van Ryzin, The Theory and Practice of Revenue Management, Springer, 2004. doi:10.1007/b139000.",
-        "G. C. Hadjinicola, C. Panayi, The overbooking problem in hotels with multiple tour-operators, International Journal of Operations & Production Management 17 (1997) 874–885. doi:10.1108/01443579710171208.",
-        "N. Phumchusri, P. Maneesophon, Optimal overbooking decision for hotel rooms revenue management, Journal of Hospitality and Tourism Technology 5 (2014) 261–277. doi:10.1108/JHTT-03-2014-0006.",
-        "D. D. Sierag, G. M. Koole, R. D. van der Mei, J. I. van der Rest, B. Zwart, Revenue management under customer choice behaviour with cancellations and overbooking, European Journal of Operational Research 246 (2015) 170–185. doi:10.1016/j.ejor.2015.04.014.",
-        "L. R. Weatherford, S. E. Kimes, A comparison of forecasting methods for hotel revenue management, International Journal of Forecasting 19 (2003) 401–415. doi:10.1016/S0169-2070(02)00011-0.",
-        "D. Romero Morales, J. Wang, Forecasting cancellation rates for services booking revenue management using data mining, European Journal of Operational Research 202 (2010) 554–562. doi:10.1016/j.ejor.2009.06.006.",
-        "N. Antonio, A. de Almeida, L. Nunes, Predicting hotel booking cancellations to decrease uncertainty and increase revenue, Tourism & Management Studies 13 (2017) 25–39. doi:10.18089/tms.2017.13203.",
-        "M. Falk, M. Vieru, Modelling the cancellation behaviour of hotel guests, International Journal of Contemporary Hospitality Management 30 (2018) 3100–3116. doi:10.1108/IJCHM-08-2017-0509.",
-        "I. Karaesmen, G. van Ryzin, Overbooking with substitutable inventory classes, Operations Research 52 (2004) 83–104. doi:10.1287/opre.1030.0079.",
-        "N. Antonio, A. de Almeida, L. Nunes, Hotel booking demand datasets, Data in Brief 22 (2019) 41–49. doi:10.1016/j.dib.2018.11.126.",
-        "R. J. Hyndman, G. Athanasopoulos, Forecasting: Principles and Practice, 3rd edition, OTexts, 2021. https://otexts.com/fpp3/.",
-        "L. Breiman, Random forests, Machine Learning 45 (2001) 5–32. doi:10.1023/A:1010933404324.",
-        "T. Chen, C. Guestrin, XGBoost: A scalable tree boosting system, in: Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 2016, pp. 785–794. doi:10.1145/2939672.2939785.",
-        "S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. Narasimhan, Y. Cao, ReAct: Synergizing reasoning and acting in language models, International Conference on Learning Representations (ICLR), 2023. arXiv:2210.03629.",
-        "T. Schick, J. Dwivedi-Yu, R. Dessì, R. Raileanu, M. Lomeli, L. Zettlemoyer, N. Cancedda, T. Scialom, Toolformer: Language models can teach themselves to use tools, Advances in Neural Information Processing Systems 36 (2023).",
-        "S. Mitchell, M. O'Sullivan, I. Dunning, PuLP: A linear programming toolkit for Python, The University of Auckland, 2011.",
-    ]
-    for i, r_ in enumerate(refs, 1):
-        para(doc, f"[{i}] {r_}", size=10, align=WD_ALIGN_PARAGRAPH.LEFT, space_after=3)
+    H1("CRediT authorship contribution statement")
+    P("Süeda Yurdakonar: Conceptualization, Investigation, Writing – review & editing. Emre Atay Tümer: Conceptualization, Methodology, Software, Formal analysis, Data curation, Visualization, Writing – original draft.")
+    H1("Ethics statement")
+    P(f"This study used only a publicly available, anonymised hotel booking dataset released by its original authors {cite('antonio19')}. No data were collected from human participants.")
+    H1("Declaration of competing interest")
+    P("The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.")
+    H1("Funding")
+    P("This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.")
+    H1("Data availability")
+    P(f"The dataset is available from the original publication {cite('antonio19')}. Code, tests, results, preregistration files and question sets are available at https://github.com/Atytmr07/hotel-demand-agent.")
+    H1("Declaration of generative AI and AI-assisted technologies in the manuscript preparation process")
+    P("During the preparation of this work the authors used Claude (Anthropic) to write and test code, to design and run analyses, to draft and edit the text, and to write evaluation questions. After using this tool, the authors reviewed "
+      "and edited the content as needed and take full responsibility for the content of the published article.")
+    assert set(order) == set(REFS), set(REFS) ^ set(order)
+    H1("References")
+    for i, k in enumerate(order, 1):
+        P(f"[{i}] {REFS[k]}", size=10, align=WD_ALIGN_PARAGRAPH.LEFT, space_after=3)
 
     base = "fourth_report" if COURSE else "manuscript_journal_format"
     out = os.path.join(REP, base + ".docx")

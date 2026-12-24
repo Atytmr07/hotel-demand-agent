@@ -12,7 +12,7 @@ from hotel_agent.optimize import (
     Params,
     make_scenarios,
     no_overbooking_limits,
-    optimize_limits,
+    fast_limits,
     realized_revenue,
     rule_limits,
     show_rate_limits,
@@ -65,7 +65,7 @@ def run_backtest(hotel: str, n_folds: int = 4, horizon: int = HORIZON, params: P
         cut, test_idx, pred = f["cut"], f["test_idx"], f["pred"]
         scen = make_scenarios(f["errs"], show_rate.iloc[:cut].to_numpy(), seed=k)
         limits = {
-            "optimized": optimize_limits(pred, params, scen),
+            "optimized": fast_limits(pred, params, scen),
             "rule_show_rate": show_rate_limits(test_idx, params, float(show_rate.iloc[:cut].mean())),
             "rule_10pct": rule_limits(test_idx, params),
             "no_overbooking": no_overbooking_limits(test_idx, params),

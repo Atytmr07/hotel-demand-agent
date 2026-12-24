@@ -20,8 +20,8 @@
       }
     },
     "show_rate_model": "SARIMA(1,1,1)x(0,1,1,7)",
-    "show_rate_mape_model_%": 3.980487288163968,
-    "show_rate_mape_pooled_mean_%": 11.165611541946081,
+    "show_rate_mape_model_%": 6.508051531751875,
+    "show_rate_mape_pooled_mean_%": 18.788942824099557,
     "table": {
       "model_forecast|pooled_history": {
         "revenue": 1575391.9729653276,
@@ -29,13 +29,13 @@
         "walked": 0.0
       },
       "model_forecast|forecast": {
-        "revenue": 1848860.8647003109,
-        "vs_baseline_%": 17.35878412660936,
-        "walked": 18.00000000000003
+        "revenue": 1802237.8511863125,
+        "vs_baseline_%": 14.399329317007869,
+        "walked": 8.999999999999972
       },
       "model_forecast|oracle": {
-        "revenue": 1851058.3008658788,
-        "vs_baseline_%": 17.49826916927031,
+        "revenue": 1851314.686472253,
+        "vs_baseline_%": 17.514543570230458,
         "walked": 0.22683706070290555
       },
       "oracle|pooled_history": {
@@ -44,9 +44,9 @@
         "walked": 0.0
       },
       "oracle|forecast": {
-        "revenue": 1849117.2503066855,
-        "vs_baseline_%": 17.375058527569532,
-        "walked": 18.00000000000003
+        "revenue": 1798005.369592907,
+        "vs_baseline_%": 14.130667189357249,
+        "walked": 6.0
       },
       "oracle|oracle": {
         "revenue": 1851314.686472253,
@@ -76,8 +76,8 @@
       }
     },
     "show_rate_model": "seasonal_naive",
-    "show_rate_mape_model_%": 6.669111152434216,
-    "show_rate_mape_pooled_mean_%": 5.688664380984101,
+    "show_rate_mape_model_%": 11.72007111794169,
+    "show_rate_mape_pooled_mean_%": 10.692288210612334,
     "table": {
       "model_forecast|pooled_history": {
         "revenue": 2395976.520254166,
@@ -85,9 +85,9 @@
         "walked": 2.3488372093023315
       },
       "model_forecast|forecast": {
-        "revenue": 2580311.531122097,
-        "vs_baseline_%": 7.69352325908339,
-        "walked": 14.00000000000017
+        "revenue": 2502891.6776760817,
+        "vs_baseline_%": 4.462279013092085,
+        "walked": 8.000000000000028
       },
       "model_forecast|oracle": {
         "revenue": 2582264.833593256,
@@ -100,9 +100,9 @@
         "walked": 4.000000000000057
       },
       "oracle|forecast": {
-        "revenue": 2580311.531122097,
-        "vs_baseline_%": 7.69352325908339,
-        "walked": 14.00000000000017
+        "revenue": 2483510.5613035536,
+        "vs_baseline_%": 3.6533764128916513,
+        "walked": 5.0
       },
       "oracle|oracle": {
         "revenue": 2582264.833593256,

@@ -16,9 +16,12 @@ HORIZON = 28
 N_FOLDS = 4
 
 
+DENOM_FLOOR = 0.01  # guards against division by zero only; it must stay far below 1 because show-up rates are in (0, 1)
+
+
 def mape(y, yhat) -> float:
     y, yhat = np.asarray(y, float), np.asarray(yhat, float)
-    return float(np.mean(np.abs((y - yhat) / np.maximum(y, 1))) * 100)
+    return float(np.mean(np.abs((y - yhat) / np.maximum(y, DENOM_FLOOR))) * 100)
 
 
 def rmse(y, yhat) -> float:
@@ -143,7 +146,7 @@ def validation_errors(
     errs = []
     for c in [len(y) - horizon * k for k in range(n_folds, 0, -1)]:
         train, test = y.iloc[:c], y.iloc[c : c + horizon]
-        pred = np.maximum(fn(train, test.index), 1)
+        pred = np.maximum(fn(train, test.index), DENOM_FLOOR)
         errs.append(test.to_numpy() / pred - 1)
     return np.concatenate(errs)
 

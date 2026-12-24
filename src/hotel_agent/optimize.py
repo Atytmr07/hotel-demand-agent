@@ -89,14 +89,33 @@ def expected_objective(g, params: Params, scenarios: Scenarios, limits: np.ndarr
     return rev.mean(axis=0)
 
 
-def fast_limit(g, params: Params, scenarios: Scenarios) -> int:
-    """The MILP has one integer variable L in [0, 2C], so enumerating L gives the same optimum (smallest argmax on ties)."""
+def demand_free_limit(params: Params, scenarios: Scenarios) -> int:
+    """Optimal limit when demand never binds. Revenue is concave in accepted bookings, so if demand is independent of
+    show-ups this limit is optimal for EVERY demand distribution (Proposition 1 in the paper)."""
     limits = np.arange(0, 2 * params.capacity + 1, dtype=float)
-    return int(limits[int(np.argmax(expected_objective(g, params, scenarios, limits)))])
+    free = Scenarios(np.zeros(len(scenarios.show_rate)), scenarios.show_rate)
+    return int(np.argmax(expected_objective(2 * params.capacity, params, free, limits)))
 
 
-def fast_limits(gross_forecast: pd.Series, params: Params, scenarios: Scenarios) -> pd.Series:
-    return pd.Series({t: fast_limit(g, params, scenarios) for t, g in gross_forecast.items()}, name="limit")
+def fast_limit(g, params: Params, scenarios: Scenarios, tie: str = "demand_free", _free: int | None = None) -> int:
+    """The MILP has one integer variable L in [0, 2C], so enumerating L gives the same optimum.
+
+    When no demand scenario reaches the limit, many limits are optimal. The default takes the one closest to the
+    demand-free limit; tie="smallest" (used in the first version) caps bookings at the largest demand scenario and so
+    turns bookings away whenever demand exceeds the forecast, although nothing in the objective asks for that.
+    """
+    limits = np.arange(0, 2 * params.capacity + 1, dtype=float)
+    obj = expected_objective(g, params, scenarios, limits)
+    ties = np.flatnonzero(obj >= obj.max() - 1e-9 * max(1.0, abs(obj.max())))
+    if tie == "smallest" or len(ties) == 1:
+        return int(ties[0])
+    free = demand_free_limit(params, scenarios) if _free is None else _free
+    return int(ties[np.argmin(np.abs(ties - free))])
+
+
+def fast_limits(gross_forecast: pd.Series, params: Params, scenarios: Scenarios, tie: str = "demand_free") -> pd.Series:
+    free = demand_free_limit(params, scenarios)
+    return pd.Series({t: fast_limit(g, params, scenarios, tie, free) for t, g in gross_forecast.items()}, name="limit")
 
 
 def binomial_limit(params: Params, p: float) -> int:
