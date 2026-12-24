@@ -1,6 +1,6 @@
-# 4. rapor / final için plan
+# Makale ve yazılım planı
 
-Not: 4. raporun brief'ini henüz görmedim. Bu plan makalenin ve yazılımın bilinen eksiklerine dayanıyor; brief gelince hizalanacak.
+Not: Bu plan makalenin ve yazılımın bilinen eksiklerine dayanıyor.
 
 ## A. Makale (hedef: dergiye gönderilebilir taslak)
 
@@ -60,4 +60,4 @@ Yapılmadı: B1 (Gemini anahtarı yok; yalnızca sahte istemciyle test), B6 (kul
 ## Durum (2026-12-24, iç hakemlik)
 İki kod hatası bulundu ve düzeltildi: eşit limitler arasında en küçüğün seçilmesi; 1'den küçük gelme oranlarında hata/MAPE paydasının 1'e sabitlenmesi. Eski çıktılar `reports/archive_smallest_tie/`.
 Geri çekilen iddialar: "eşit bilgide MILP kuralın önünde" ve "gelme oranı tahmini geliri %8-17 artırır". Yeni: `information.py` (eşit bilgi, eşleşmiş senaryolar, kapasite kontrolü), talep bağımsızlığı önermesi, 30 referans, LaTeX sürümü.
-Kalan: hedef dergi, Süeda'nın e-postası, CRediT onayı, sistematik literatür taraması, ikinci veri seti, Gemini değerlendirmesi, kullanıcı çalışması, 4. rapor brief'i.
+Kalan: hedef dergi, Süeda'nın e-postası, CRediT onayı, sistematik literatür taraması, ikinci veri seti, Gemini değerlendirmesi, kullanıcı çalışması.

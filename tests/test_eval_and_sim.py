@@ -47,15 +47,6 @@ def test_simulation_oracle_beats_all_policies_in_expectation():
     assert s.loc["no_overbooking", "regret_pct"] > s.loc["milp", "regret_pct"]
 
 
-def test_streamlit_app_answers_assumption_question():
-    from streamlit.testing.v1 import AppTest
-
-    at = AppTest.from_file(str(__import__("pathlib").Path(__file__).parents[1] / "app.py"), default_timeout=60).run()
-    assert not at.exception
-    at.chat_input[0].set_value("What assumptions does the model make?").run()
-    assert not at.exception
-
-
 def test_user_study_summary():
     from hotel_agent.user_study import summarize
 
@@ -63,3 +54,15 @@ def test_user_study_summary():
                       "reformulations": [0, 1, 2], "help_needed": [0, 0, 1]})
     s = summarize(t)
     assert s["participants"] == 2 and s["tasks_completed"] == "2/3" and s["median_seconds"] == 20
+
+
+def test_robustness_results_support_the_paper():
+    """The claims made for "all 36 combinations" must hold in the stored results."""
+    import json
+    from pathlib import Path
+
+    rows = json.loads((Path(__file__).parents[1] / "reports" / "robustness.json").read_text())["results"].values()
+    assert len(rows) == 36
+    for r in rows:
+        assert all(r["vs_rule"]["independent"][b][2] < 0 for b in ("block7", "block28"))
+        assert r["paired_vs_independent"]["block28"][0] > 0

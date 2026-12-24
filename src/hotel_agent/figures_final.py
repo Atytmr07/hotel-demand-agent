@@ -113,6 +113,32 @@ def fig_info(path=REP / "r3_info.png"):
     plt.close(fig)
 
 
+def fig_dependence(path=REP / "r3_dependence.png"):
+    from hotel_agent.data import load_bookings
+    from hotel_agent.robustness import N_WIN, H, series
+    ca._style()
+    bk = load_bookings()
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.4), sharey=True)
+    for ax, h in zip(axs, ("Resort Hotel", "City Hotel")):
+        net, gross, show = series(bk, h)
+        g, q = gross.iloc[-N_WIN * H:], show.iloc[-N_WIN * H:]
+        ax.scatter(g, q, s=11, color=BLUE, alpha=0.55, lw=0)
+        x = np.linspace(g.min(), g.max(), 200)
+        for cq, c, ls in ((0.9, ORANGE, "-"), (0.5, GREEN, "--")):
+            C = int(np.ceil(net.quantile(cq)))
+            y = C / x
+            ax.plot(x[y <= 1], y[y <= 1], color=c, ls=ls, lw=1.6, label=f"{100 * cq:.0f}th percentile ({C} rooms)")
+        ax.set_ylim(0.2, 1.02)
+        ax.set_title(f"{h.replace(' Hotel', '')} (correlation {np.corrcoef(g, q)[0, 1]:.2f})".replace("-", "\u2212"), fontsize=10)
+        ax.set_xlabel("Gross demand (bookings per night)")
+        ax.legend(frameon=False, fontsize=7.5, loc="lower left", title="Assumed capacity", title_fontsize=7.5)
+        ax.grid(alpha=0.3, lw=0.5)
+    axs[0].set_ylabel("Show-up rate")
+    fig.tight_layout()
+    fig.savefig(path, dpi=220)
+    plt.close(fig)
+
+
 def baselines_csv(path=REP / "baselines.csv"):
     s = pd.read_csv(REP / "sim_results.csv")
     s = s[s.policy.isin(["binomial", "milp"])]
@@ -127,4 +153,4 @@ def baselines_csv(path=REP / "baselines.csv"):
 
 
 if __name__ == "__main__":
-    fig_sim(); fig_rolling(); fig_h2(); fig_info(); baselines_csv()
+    fig_sim(); fig_rolling(); fig_h2(); fig_info(); fig_dependence(); baselines_csv()

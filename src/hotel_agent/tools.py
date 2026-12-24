@@ -13,7 +13,7 @@ import pandas as pd
 from hotel_agent import backtest as bt
 from hotel_agent.data import daily_occupancy, load_bookings
 from hotel_agent.forecast import forecast, select_model, validation_errors
-from hotel_agent.optimize import make_scenarios, fast_limits
+from hotel_agent.optimize import Scenarios, fast_limit, fast_limits, make_scenarios
 
 HOTELS = {"resort": "Resort Hotel", "city": "City Hotel"}
 REPORTS = Path(__file__).resolve().parents[2] / "reports"
@@ -118,6 +118,9 @@ def recommend_limits(hotel: str, walk_multiplier: float = 1.5) -> dict:
     params = bt.default_params(bookings, hotel, net, walk_multiplier=w)
     limits = disk_cached(f"limits_{hotel.split()[0]}_{w}", lambda: fast_limits(pred, params, make_scenarios(errs, show.to_numpy())))
     over = limits - params.capacity
+    # the two alternatives that did better in the paper: past days kept as (demand, show-up) pairs, and the rule on the last 28 days
+    paired = fast_limit(1.0, params, Scenarios(gross.to_numpy(float) - 1, show.clip(0.05, 1).to_numpy(float)))
+    recent_rule = int(round(params.capacity / float(show.iloc[-28:].mean())))
     return {
         "hotel": hotel,
         "model": sel.best,
@@ -130,6 +133,8 @@ def recommend_limits(hotel: str, walk_multiplier: float = 1.5) -> dict:
         "max_limit": int(limits.max()),
         "mean_overbooking_rooms": round(float(over.mean()), 1),
         "days_overbooked": int((over > 0).sum()),
+        "paired_milp_limit": paired,
+        "rule_last_28_days_limit": recent_rule,
         "first_7_limits": [int(v) for v in limits.iloc[:7]],
     }
 

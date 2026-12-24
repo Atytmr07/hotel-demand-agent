@@ -1,17 +1,18 @@
-\documentclass[preprint,12pt]{elsarticle}
+\documentclass[preprint,12pt,nopreprintline]{elsarticle}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{amsmath}
+\usepackage{amsmath,amssymb}
 \usepackage{float}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{enumitem}
 \setlist[itemize]{itemsep=2pt,topsep=3pt}
-\journal{[Target journal]}
+\newtheorem{proposition}{Proposition}
+\newproof{proof}{Proof}
 
 \begin{document}
 \begin{frontmatter}
@@ -21,10 +22,10 @@
 \author[a]{Süeda Yurdakonar}
 \author[a]{Emre Atay Tümer\corref{cor1}}
 \address[a]{Department of Industrial Engineering, Antalya Bilim University, Çıplaklı Mah. Farabi Cad. No: 23, Döşemealtı, Antalya, 07190, Türkiye}
-\cortext[cor1]{Corresponding author. Email: emreatay.tumer@std.antalya.edu.tr (Emre Atay Tümer); Süeda Yurdakonar: [email to be added].}
+\cortext[cor1]{Corresponding author. Email: emreatay.tumer@std.antalya.edu.tr (Emre Atay Tümer).}
 
 \begin{abstract}
-Hotels overbook because many guests cancel. The booking limit can be set by a stochastic optimization model or by a one-line rule that divides capacity by the average show-up rate. We compare the two on 119,390 real bookings from two hotels, over 12 rolling 28-day windows (336 days). When both use all past show-up rates and the cost of walking a guest is 1.5 room prices, a scenario-based mixed-integer program (MILP) earns 2.1\% less than the rule at the resort hotel and 4.3\% less at the city hotel. If demand and show-ups are independent, the optimal limit does not depend on demand at all, and the MILP differs from the rule only through a hedge against the spread of show-up rates. In the data the two are negatively correlated ($-$0.78 and $-$0.52): show-up rates are high on days with few bookings, when no guest would be walked, so the hedge costs revenue and prevents little. Giving the MILP past days as demand and show-up pairs removes the loss and puts it 7.0\% and 4.1\% above the rule. Averaging only the last 28 days improves the rule itself by 4.4\% and 1.5\%. Capacity is not in the data and must be assumed; at our default, accepting every request performs as well as perfect show-up information, and the gains of the paired model shrink when capacity is tighter. The loss of the independent MILP remains at every capacity tested.
+Hotels overbook because many guests cancel. The booking limit can be set by a stochastic optimization model or by a one-line rule that divides capacity by the average show-up rate. We compare the two on 119,390 real bookings from two hotels, over 12 rolling 28-day windows (336 days). With a walk cost of 1.5 room prices, a scenario-based mixed-integer program (MILP) that draws demand and show-up rates independently earns 2.1\% less than the rule at the resort hotel and 4.3\% less at the city hotel. We show that under independence the optimal limit does not depend on demand, so the MILP differs from the rule only by a hedge against the spread of show-up rates. In the data, however, show-up rates are low on busy days (correlations $-$0.78 and $-$0.52), so the hedge guards against a case that rarely occurs. The loss appears for both hotels, three capacities, walk costs of 1.5 and 3 and three versions of the data (36 combinations). Drawing demand and show-ups from the same past days recovers 2.4 to 13.2\% of revenue relative to independent draws. Whether the repaired model also beats the rule depends on the assumed capacity: the gain is large when capacity rarely binds, where accepting every request does as well, and close to zero at the city hotel when capacity is tight. Once the dependence is modelled, knowing demand becomes valuable, but our 28-day forecasts are too inaccurate to capture that value.
 \end{abstract}
 
 \begin{keyword}
@@ -35,13 +36,13 @@ overbooking \sep revenue management \sep stochastic programming \sep cancellatio
 
 \section{Introduction}
 \subsection{Overbooking under cancellations}
-A hotel that accepts no more reservations than it has rooms loses revenue whenever a guest cancels or does not arrive. Overbooking recovers part of that loss at the risk of walking guests, that is, relocating them at a cost. The problem was first studied for airlines \cite{r1,r2,r3,r4} and is a standard part of revenue management \cite{r5,r6}. For hotels it has been modelled as a sequential decision process \cite{r7}, as an inventory system with stochastic cancellations \cite{r8}, with uncertain arrivals on the target date \cite{r9}, with several tour operators \cite{r10} and with customer choice \cite{r11}. For one room type a closed-form optimal level is known, which depends on the walking cost, the cost of an empty room and the observed cancellation distribution \cite{r12}. Other work replaces the distributions by intervals and minimizes regret \cite{r13}. Walking also has effects beyond the direct cost: denied service affects customer satisfaction and later spending \cite{r14}.
+A hotel that accepts no more reservations than it has rooms loses revenue whenever a guest cancels or does not arrive. Overbooking recovers part of that loss at the risk of walking guests, that is, relocating them at a cost. The problem was first studied for airlines \cite{r1,r2,r3,r4} and is a standard part of revenue management \cite{r5,r6}. For hotels it has been modelled as a sequential decision process \cite{r7}, as an inventory system with stochastic cancellations \cite{r8}, with uncertain arrivals on the target date \cite{r9}, with several tour operators \cite{r10} and with customer choice \cite{r11}; an overbooking model for hotel practice is given in \cite{r12}. For one room type a closed-form optimal level is known, which depends on the walking cost, the cost of an empty room and the observed cancellation distribution \cite{r13}. Other work replaces the distributions by intervals and minimizes regret \cite{r14}. Walking also has effects beyond the direct cost: denied service affects customer satisfaction and later spending \cite{r15}.
 
 \subsection{Simple rules and optimization}
-Practice often uses a rule instead: divide capacity by the average show-up rate. That a simple rule can match or beat an optimized decision out of sample is well documented elsewhere. In portfolio choice, equal weights are hard to beat because the inputs of the optimizer are estimated with error \cite{r15}, and decisions chosen because they look best are expected to disappoint \cite{r16}. We are not aware of a test of this question for hotel overbooking on public booking data, but we did not carry out a systematic review.
+A simpler alternative is to divide capacity by the average show-up rate. That a simple rule can match or beat an optimized decision out of sample is well documented elsewhere. In portfolio choice, equal weights are hard to beat because the inputs of the optimizer are estimated with error \cite{r16}, and decisions chosen because they look best are expected to disappoint \cite{r17}. We are not aware of a test of this question for hotel overbooking on public booking data, but we did not carry out a systematic review.
 
 \subsection{Which forecast matters}
-Hotel forecasting research covers demand \cite{r17} and, increasingly, cancellations \cite{r18,r19,r20,r21}. A forecast is worth what it changes in the decision, not its accuracy \cite{r22}. We therefore ask which information the booking limit actually uses.
+Hotel forecasting research covers demand \cite{r18} and, increasingly, cancellations \cite{r19,r20,r21,r22}. A forecast is worth what it changes in the decision, not its accuracy \cite{r23}. Data-driven methods go further and choose the decision directly from past observations, possibly weighted by how similar their circumstances are \cite{r24,r25}. Such methods keep any dependence between the uncertain quantities; models that specify demand and cancellations separately lose it. We ask what this loss costs and which information the booking limit actually uses.
 
 \subsection{Research questions and contributions}
 \begin{itemize}
@@ -49,38 +50,62 @@ Hotel forecasting research covers demand \cite{r17} and, increasingly, cancellat
 \item RQ2. Does a scenario-based MILP earn more than the show-rate rule on real data, and how does this depend on the walk cost?
 \item RQ3. If the MILP loses, is its formulation at fault, or the way uncertainty is described to it?
 \item RQ4. What are demand information and show-up information worth to each method?
-\item RQ5. Do the answers survive other capacity assumptions?
+\item RQ5. Do the answers survive other capacity assumptions and other ways of cleaning the data?
 \end{itemize}
 
-The contributions are: (i) an out-of-sample comparison over 336 days with uncertainty intervals; (ii) a short proposition that explains when demand information is irrelevant and what separates the MILP from the rule; (iii) evidence that drawing demand and show-ups independently causes the loss, and that keeping past days as pairs repairs it; (iv) a check showing how strongly such benchmarks depend on the assumed capacity; and (v) open code, including a tool-calling interface through which the analysis can be queried.
+The contributions are: (i) an out-of-sample comparison over 336 days with uncertainty intervals; (ii) a short proposition that explains when demand information is irrelevant and what separates the MILP from the rule; (iii) a measurement of what assuming independence between demand and show-ups costs, and of how much of that cost is seasonal; (iv) a check showing how strongly such benchmarks depend on the assumed capacity and on duplicate records; and (v) open code, including a planning tool that hotels can use with their own data. Sampling demand and show-ups jointly is not new; it is what sample average approximation prescribes. Our point is how much is lost when it is not done, and that the loss looks like a failure of optimization.
 
 \section{Methods}
 \subsection{Data}
-We use the Hotel booking demand datasets \cite{r23}: 119,390 bookings of a resort hotel and a city hotel in Portugal, July 2015 to August 2017. Bookings are turned into daily occupied rooms by adding arrivals and subtracting departures. The first 14 days and the days after the last arrival are removed because stays outside the data distort them, which leaves 779 days. The gross series counts all bookings, cancelled ones included, and represents demand. The net series excludes cancelled bookings. Their daily ratio is the show-up rate; it combines cancellations and no-shows, whenever they occurred.
+We use the Hotel booking demand datasets \cite{r26}: 119,390 bookings of a resort hotel and a city hotel in Portugal, July 2015 to August 2017. Bookings are turned into daily occupied rooms by adding arrivals and subtracting departures. The first 14 days and the days after the last arrival are removed because stays outside the data distort them, which leaves 779 days. The gross series counts all bookings, cancelled ones included, and represents demand. The net series excludes cancelled bookings. Their daily ratio is the show-up rate; it combines cancellations and no-shows, whenever they occurred. The data have no booking identifiers, and 31,994 rows are exact copies of another row. They may be group bookings or recording errors, so we keep them in the main analysis and remove them in a robustness check.
 
 \subsection{Forecasting}
-Five models are compared at a direct 28-day horizon: seasonal naive, ARIMA(2,1,2) and SARIMA(1,1,1)x(0,1,1,7) \cite{r24}, random forest \cite{r25} and XGBoost \cite{r26} with lagged features. The model with the lowest mean absolute percentage error (MAPE) in forward-chaining validation is selected by code, always on data before the evaluation period.
+Five models are compared at a direct 28-day horizon: seasonal naive, ARIMA(2,1,2) and SARIMA(1,1,1)x(0,1,1,7) \cite{r27}, random forest \cite{r28} and XGBoost \cite{r29}. The two tree models use values lagged by 28, 35 and 42 days, 7- and 28-day means ending 28 days earlier, the day of the week and the day of the year; the forest has 300 trees with at least 3 observations per leaf, and XGBoost has 300 trees of depth 3 with learning rate 0.05. The model with the lowest mean absolute percentage error (MAPE) in forward-chaining validation is selected by code, always on data before the evaluation period.
 
 \subsection{Booking-limit model}
-For each day the hotel chooses an integer booking limit L. In a scenario with gross demand G and show-up rate q, accepted bookings are A = min(L, G), arrivals are qA, sold rooms are min(qA, C) and walked guests are max(qA $-$ C, 0), with C the capacity. Revenue is the room price p times rooms sold minus the walk cost w times walked guests. The MILP maximizes average revenue over 40 scenarios per day, drawn from past forecast errors and, independently, from past show-up rates; it is a sample average approximation \cite{r27}. The minimum is linearized with binary variables and the model is implemented in PuLP with the CBC solver \cite{r28}. L is the only integer decision, with 0 $\leq$ L $\leq$ 2C, so enumerating L finds the same optimum; tests confirm this and the experiments use enumeration. When no demand scenario reaches the limit, several limits are optimal and we take the one closest to the limit for unlimited demand.
+For each day the hotel chooses an integer booking limit $L$. In a scenario with gross demand $G$ and show-up rate $q$, accepted bookings are $A=\min(L,G)$ and arrivals are $qA$. With capacity $C$, room price $p$ and walk cost $w$, revenue is
+\begin{equation}
+r(qA) = p\,\min(qA,\,C) - w\,\max(qA-C,\,0).
+\end{equation}
+The MILP maximizes average revenue over $N=40$ scenarios $(G_s,q_s)$ per day,
+\begin{align}
+\max\quad & \frac{1}{N}\sum_{s=1}^{N}\left(p\,x_s - w\,y_s\right)\\
+\text{s.t.}\quad & a_s \le L,\quad a_s \le G_s,\\
+& a_s \ge L - M(1-z_s),\quad a_s \ge G_s - M z_s,\\
+& x_s \le q_s a_s,\quad 0\le x_s \le C,\quad y_s \ge q_s a_s - C,\quad y_s \ge 0,\\
+& L\in\{0,1,\dots,2C\},\quad z_s\in\{0,1\},
+\end{align}
+with all constraints holding for $s=1,\dots,N$, where $a_s$, $x_s$ and $y_s$ are accepted bookings, rooms sold and guests walked, $z_s=1$ if the limit binds, $M=2C$, and $G_s$ is capped at $2C$, which does not change $\min(L,G_s)$. Scenarios are drawn from past forecast errors and, independently, from past show-up rates, so the model is a sample average approximation \cite{r30}. It is implemented in PuLP with the CBC solver \cite{r31}. Because $L$ is the only integer decision, enumerating it finds the same optimum; tests confirm this and the experiments use enumeration. When no demand scenario reaches the limit, several limits are optimal and we take the one closest to the limit for unlimited demand.
 
 \subsection{What the optimal limit depends on}
-\noindent\textbf{Proposition.} If G and q are independent, the limit L* that maximizes expected revenue under unlimited demand is optimal for every distribution of G.
+\begin{proposition}
+If $G$ and $q$ are independent, the limit $L^{*}$ that maximizes expected revenue under unlimited demand is optimal for every distribution of $G$.
+\end{proposition}
 
-\noindent\textbf{Proof.} Let f(a) be the expected revenue from a accepted bookings, the expectation being over q. Revenue is concave in arrivals and arrivals are linear in a, so f is concave and has a maximizer L*. Then f does not decrease up to L* and does not increase after it. For any demand g and any limit L, min(L*, g) is therefore at least as good as min(L, g). Independence means that f is the same function for every g, so averaging over G keeps the inequality.
+\begin{proof}
+Let $f(a)=\mathbb{E}_q[r(qa)]$ be the expected revenue from $a$ accepted bookings. Since $r$ is concave and $qa$ is linear in $a$, $f$ is concave and has a maximizer $L^{*}$. It does not decrease up to $L^{*}$ and does not increase after it, so $f(\min(L^{*},g)) \ge f(\min(L,g))$ for any demand $g$ and any limit $L$. Independence means that $f$ is the same function for every $g$, so taking the expectation over $G$ keeps the inequality. \qed
+\end{proof}
 
-Two consequences follow. First, under independence a demand forecast has no value for the limit, however accurate it is. Second, the first-order condition sets L* so that the show-up-weighted probability of exceeding capacity equals p/(p + w). If q does not vary, L* = C/q, which is the show-rate rule. The MILP and the rule then differ only by a hedge against the spread of q: at w = p the limit sits near capacity divided by the median rate, and a higher walk cost lowers it further.
+Two consequences follow. First, under independence a demand forecast has no value for the limit, however accurate it is. Second, for a continuous distribution of $q$ the first-order condition is
+\begin{equation}
+\frac{\mathbb{E}\left[q\,\mathbf{1}\{qL^{*}>C\}\right]}{\mathbb{E}[q]} = \frac{p}{p+w},
+\end{equation}
+so the show-up-weighted probability of exceeding capacity equals $p/(p+w)$. If $q$ does not vary, $L^{*}=C/q$, which is the show-rate rule. The MILP and the rule then differ only by a hedge against the spread of $q$: at $w=p$ the limit sits near capacity divided by the median rate, and a higher walk cost lowers it further.
+
+The proposition is a direct consequence of concavity and belongs to the static single-class setting of textbook revenue management \cite{r6}. We state it because it turns the comparison into a diagnosis: if independence held, any gap between the MILP and the rule would come from the hedge alone.
 
 \subsection{Compared policies}
-The show-rate rule sets L to capacity divided by the mean past show-up rate. The other baselines are no overbooking, a fixed 10\% rule, accepting every request, and a binomial critical-ratio limit that treats show-ups as independent across bookings with one estimated probability. Both the MILP and the rule are given four levels of show-up information: all past days, the last 28 days, a daily forecast, and the realized daily rate (an upper bound). Each method receives the same daily values, and the MILP also receives the spread. A paired MILP uses the past days themselves as scenarios, each with its own demand and show-up rate, so the dependence between them is kept and no forecast is needed.
+The show-rate rule sets $L$ to capacity divided by the mean past show-up rate. The other baselines are no overbooking, a fixed 10\% rule, accepting every request, and a binomial critical-ratio limit that treats show-ups as independent across bookings with one estimated probability. Both the MILP and the rule are given four levels of show-up information: all past days, the last 28 days, a daily forecast, and the realized daily rate (an upper bound). Each method receives the same daily values, and the MILP also receives the spread. A paired MILP uses the past days themselves as scenarios, each with its own demand and show-up rate, so the dependence between them is kept and no forecast is needed.
+
+Two variants of the paired MILP separate the sources of its performance. In the first, show-up rates are shuffled among the days of the same calendar month (average of 20 shuffles), which keeps the seasonal link with demand and breaks the daily one. In the second, the scenarios for a day are only the 56 past days whose demand is closest to the demand forecast for that day, a nearest-neighbour version of conditioning on a covariate \cite{r24}. Replacing the forecast by the true demand shows what better demand information could add. Results with 28 and 112 neighbours are similar and are in the repository.
 
 \subsection{Assumptions}
 The data contain no capacity. We set it to the 90th percentile of net daily occupancy (183 rooms at the resort, 223 at the city hotel) and repeat the main comparison at the 70th and 50th percentiles. The percentile uses the whole series; computed only on data before the evaluation it would be 183 and 222. The room price is the mean daily rate of completed stays (about 93 and 108 in the currency of the data) and is constant. The walk cost is a multiple of the price, varied from 0.5 to 10 because we found no empirical estimate; 1.5 is the default. Observed bookings are taken as demand, although requests the hotels refused are not recorded.
 
 \subsection{Evaluation, simulation and preregistration}
-The main evaluation uses 12 consecutive 28-day windows (336 days); every window uses only earlier data. Realized revenue is computed from the actual demand and show-up rate. Intervals come from resampling the daily revenue differences in blocks of 7 days (2,000 draws); they do not cover uncertainty in the assumptions. A shorter backtest on the last 112 days was run first. In the simulation, demand is negative binomial around the smoothed real series, every booking shows up independently with probability 0.5, 0.6, 0.7 or 0.8, policies see 365 simulated past days, and 200 repetitions are compared with the best limit for the true law.
+The main evaluation uses 12 consecutive 28-day windows (336 days); every window uses only earlier data. Realized revenue is computed from the actual demand and show-up rate. Intervals come from resampling the daily revenue differences in blocks of 7 days (2,000 draws); they do not cover uncertainty in the assumptions. Because limits are fixed for 28 days, 7-day blocks may understate the uncertainty; the additional analyses in Tables 5 and 7 therefore use 28-day blocks, which leaves only 12 blocks. No correction for multiple comparisons is made. A shorter backtest on the last 112 days was run first. In the simulation, demand is negative binomial around the smoothed real series, every booking shows up independently with probability 0.5, 0.6, 0.7 or 0.8, policies see 365 simulated past days, and 200 repetitions are compared with the best limit for the true law.
 
-Hypotheses for the simulation (S1: the MILP's regret is within 2 points of the rule's at walk costs of 1.5 or more; S2: it is at most 1 point below the rule at 1.5 for probabilities 0.6 and 0.7), for a 112-day information experiment (C1: show-up information changes revenue by more than 1\% in at least one hotel; C2: demand information by less than 1\%; C3: the show-up forecast has a lower MAPE than the past mean) and for the rolling evaluation (R1: the MILP stays below the rule at 1.5 in both hotels; R2: the sign is the same in summer and the rest of the year) were committed to the public repository before the code was run. The equal-information, paired and capacity analyses were designed after seeing those results and are exploratory.
+Hypotheses for the simulation (S1: the MILP's regret is within 2 points of the rule's at walk costs of 1.5 or more; S2: it is at most 1 point below the rule at 1.5 for probabilities 0.6 and 0.7), for a 112-day information experiment (C1: show-up information changes revenue by more than 1\% in at least one hotel; C2: demand information by less than 1\%; C3: the show-up forecast has a lower MAPE than the past mean) and for the rolling evaluation (R1: the MILP stays below the rule at 1.5 in both hotels; R2: the sign is the same in summer and the rest of the year) were committed to the public repository before the code was run. The equal-information, paired, demand-information, capacity and data-cleaning analyses were designed after seeing those results and are exploratory.
 
 Two implementation errors were found in a later audit and corrected: the first version took the smallest of several optimal limits, which turned demand away for no reason, and it scaled show-up forecast errors wrongly, which overstated the value of the show-up forecast. All results here are from the corrected code. No verdict on a preregistered hypothesis changed. The original outputs are kept in the repository.
 
@@ -104,18 +129,18 @@ Seasonal naive & 4.68 & 3.59 \\
 \end{tabular}
 \end{table}
 
-Occupancy forecasts are accurate to 2 to 5\% (Table 1). Show-up rates are harder. Over the 336 days the selected model has a MAPE of 9.4\% at the resort and 15.8\% at the city hotel, against 9.1\% and 13.4\% for the plain mean of the last 28 days and 12.8\% and 14.2\% for the mean of all past days. The recent mean is at least as good as the models.
+Net occupancy, which excludes cancelled bookings, is forecast within 2 to 5\% (Table 1). The limit, however, applies to gross demand, which is much harder: over the 336 days the selected models have a MAPE of 15.6\% at the resort and 16.2\% at the city hotel. Show-up rates are also hard. Over the 336 days the selected model has a MAPE of 9.4\% at the resort and 15.8\% at the city hotel, against 9.1\% and 13.4\% for the plain mean of the last 28 days and 12.8\% and 14.2\% for the mean of all past days. The recent mean is about as good as the model at the resort and better at the city hotel.
 
 \subsection{MILP against the rule on real data (RQ2)}
 \begin{table}[htbp]
 \centering
-\caption{Revenue relative to the show-rate rule (\%), 336 days, all policies using all past show-up rates.}
+\caption{Revenue relative to the show-rate rule (\%), 336 days, all policies using all past show-up rates, with 95\% intervals. Walk cost in room prices.}
 \label{tab:2}
 \footnotesize
-\resizebox{\textwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lcccc}
 \toprule
-Walk cost ($\times$ price) & Resort: MILP (95\% CI) & Resort: binomial & City: MILP (95\% CI) & City: binomial \\
+Walk cost & Resort: MILP & Resort: binomial & City: MILP & City: binomial \\
 \midrule
 0.5 & +2.1 (1.3, 3.0) & +1.9 & +0.3 ($-$0.9, 1.4) & +1.4 \\
 1.5 & $-$2.1 ($-$2.8, $-$1.4) & +0.6 & $-$4.3 ($-$5.6, $-$3.2) & +0.5 \\
@@ -125,14 +150,7 @@ Walk cost ($\times$ price) & Resort: MILP (95\% CI) & Resort: binomial & City: M
 }
 \end{table}
 
-At the default walk cost the MILP earns less than the rule in both hotels (Table 2), and it is ahead in only 1 of 12 windows at each hotel. R1 is confirmed. R2 is confirmed at this walk cost: the difference is $-$3.5\% in summer and $-$1.5\% otherwise at the resort, and $-$4.6\% and $-$4.2\% at the city hotel. The loss grows with the walk cost. The MILP is ahead only at a walk cost of half a room price, and there clearly only at the resort. The first 112-day backtest gave the same picture ($-$3.7\% and $-$1.7\% at 1.5). The binomial limit, which ignores day-to-day variation of the show-up rate, stays within 2\% of the rule. All of these policies earn far more than no overbooking (Fig. 1).
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=11.5cm]{figures/r3_revenue.png}
-\caption{Realized revenue relative to no overbooking, last 112 days, walk cost 1.5 $\times$ room price.}
-\label{fig:1}
-\end{figure}
+At the default walk cost the MILP earns less than the rule in both hotels (Table 2), and it is ahead in only 1 of 12 windows at each hotel. R1 is confirmed. R2 is confirmed at this walk cost: the difference is $-$3.5\% in summer and $-$1.5\% otherwise at the resort, and $-$4.6\% and $-$4.2\% at the city hotel. The loss grows with the walk cost. The MILP is ahead only at a walk cost of half a room price, and there clearly only at the resort. The first 112-day backtest gave the same picture ($-$3.7\% and $-$1.7\% at 1.5). The binomial limit, which ignores day-to-day variation of the show-up rate, stays within 2\% of the rule. All of these policies earn far more than no overbooking: the MILP itself earns 21\% more at the resort and 41\% more at the city hotel.
 
 \subsection{Is the formulation at fault? (RQ3)}
 \begin{table}[htbp]
@@ -140,7 +158,7 @@ At the default walk cost the MILP earns less than the rule in both hotels (Table
 \caption{Simulation, true show-up probability 0.7. Revenue lost relative to the best limit for the true law (\%).}
 \label{tab:3}
 \footnotesize
-\resizebox{\textwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 Hotel & Walk cost & MILP & Show-rate rule & Binomial & No overbooking \\
@@ -158,18 +176,27 @@ City & 10 & 0.30 & 8.46 & 0.03 & 24.4 \\
 }
 \end{table}
 
-When show-ups follow the assumed law, the MILP is within 0.54\% of the best limit in every cell, while the rule loses up to 8.9\% (Table 3 shows one probability). Up to a walk cost of 1.5 the two differ by at most 0.11\%; at 10 the MILP is 1.1\% to 9.4\% ahead (Fig. 2). S1 and S2 are confirmed. The simulation has stationary show-ups that are independent of demand, so it shows that the model works when its assumptions hold. It cannot show whether they hold in the data.
+When show-ups follow the assumed law, the MILP is within 0.54\% of the best limit in every cell, while the rule loses up to 8.9\% (Table 3 shows one probability). Up to a walk cost of 1.5 the two differ by at most 0.11\%; at 10 the MILP is 1.1\% to 9.4\% ahead (Fig. 1). S1 and S2 are confirmed. The simulation has stationary show-ups that are independent of demand, so it shows that the model works when its assumptions hold. It cannot show whether they hold in the data.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/r3_sim_regret.png}
 \caption{Simulation, 200 repetitions per point. MILP revenue relative to the show-rate rule for four true show-up probabilities, with 95\% intervals.}
+\label{fig:1}
+\end{figure}
+
+On the real data the loss comes entirely from the hedge. If the MILP is given the past mean show-up rate without its spread, its revenue is within 0.1\% of the rule's at every walk cost, as Section 2.4 predicts. The hedge fails because the independence assumption fails. The correlation between daily gross demand and the show-up rate is $-$0.78 at the resort and $-$0.52 at the city hotel over the 336 days, and it was already $-$0.72 and $-$0.31 before them. On the quarter of days with the highest demand the mean show-up rate is 0.59 at the resort and 0.48 at the city hotel; on the quarter with the lowest demand it is 0.77 and 0.59 (Fig. 2). High show-up rates thus fall on days when the hotel would not fill anyway. An MILP with independent draws combines them with high demand, a case that is rare in the data, and lowers the limit to protect against it.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/r3_dependence.png}
+\caption{Gross demand and show-up rate on the 336 test days. On days above a line, accepting every request would exceed that capacity.}
 \label{fig:2}
 \end{figure}
 
-On the real data the loss comes entirely from the hedge. If the MILP is given the past mean show-up rate without its spread, its revenue is within 0.1\% of the rule's at every walk cost, as Section 2.4 predicts. The hedge fails because the independence assumption fails. The correlation between daily gross demand and the show-up rate is $-$0.78 at the resort and $-$0.52 at the city hotel over the 336 days, and it was already $-$0.72 and $-$0.31 before them. High show-up rates occur on days with few bookings, when the hotel would not fill anyway. An MILP with independent draws combines high show-up rates with high demand, a case that is rare in the data, and lowers the limit to protect against it.
-
 The paired MILP tests this explanation. At walk cost 1.5 it earns +7.0\% (95\% interval 4.8 to 9.3) relative to the rule at the resort and +4.1\% (95\% interval 2.9 to 5.5) at the city hotel, which is 9.3\% and 7.9\% more than the MILP with independent draws from the same past days. Its advantage over the rule hardly changes with the walk cost (Fig. 3), for a reason given in Section 3.5.
+
+The dependence is partly seasonal, but most of the gain needs the daily link. With show-up rates shuffled within months, revenue relative to the rule is +1.7\% at the resort and $-$1.8\% at the city hotel, against $-$2.2\% and $-$3.5\% for independent draws and +7.0\% and +4.1\% for true pairs. Within months, demand and show-up rates still have correlations of $-$0.49 and $-$0.68.
 
 \begin{figure}[htbp]
 \centering
@@ -184,7 +211,7 @@ The paired MILP tests this explanation. At walk cost 1.5 it earns +7.0\% (95\% i
 \caption{Revenue relative to the rule with all past days (\%), and MILP relative to the rule with the same information. Walk cost 1.5, 336 days, 2,000 scenarios.}
 \label{tab:4}
 \footnotesize
-\resizebox{\textwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lcccc}
 \toprule
 Hotel & Show-up information & Rule & MILP & MILP $-$ rule (95\% CI) \\
@@ -202,20 +229,45 @@ City & Realized rate & +5.3 & +4.2 & $-$1.1 ($-$1.6, $-$0.6) \\
 }
 \end{table}
 
-Demand information is worth little, as the proposition implies for the MILP with independent draws. In the preregistered 112-day experiment, replacing the demand forecast by true demand changed revenue by 0.0\% and +0.4\% (C2 confirmed); the small remainder is sampling noise and ties. Perfect show-up information raised it by 17.5\% and 7.8\% (C1 confirmed). The show-up forecast had a lower MAPE than the past mean at the resort (6.5\% against 18.8\%) but not at the city hotel (11.7\% against 10.7\%), so C3 holds only at the resort.
+With independent draws, demand information is worth little, as the proposition implies. In the preregistered 112-day experiment, replacing the demand forecast by true demand changed revenue by 0.0\% and +0.4\% (C2 confirmed); the small remainder is sampling noise and ties. Perfect show-up information raised it by 17.5\% and 7.8\% (C1 confirmed). The show-up forecast had a lower MAPE than the past mean at the resort (6.5\% against 18.8\%) but not at the city hotel (11.7\% against 10.7\%), so C3 holds only at the resort.
 
-Over 336 days, both methods gain from current show-up information (Table 4). The simplest update, averaging the last 28 days, improves the rule by +4.4\% (95\% interval 2.6 to 6.3) and +1.5\% (95\% interval 0.7 to 2.4). The daily forecast does no better than this for the rule at the resort and worse at the city hotel. Given the same information, the MILP with independent draws is not ahead of the rule at the default walk cost at any level. With the realized rate there is nothing left to hedge, so the two coincide at the resort; at the city hotel the MILP is lower only because its limit may not exceed 2C, which matters on days with show-up rates below 0.5.
+Over 336 days, both methods gain from current show-up information (Table 4). The simplest update, averaging the last 28 days, improves the rule by +4.4\% (95\% interval 2.6 to 6.3) and +1.5\% (95\% interval 0.7 to 2.4). The daily forecast does no better than this for the rule at the resort and worse at the city hotel. Given the same information, the MILP with independent draws is not ahead of the rule at the default walk cost at any level. With the realized rate there is nothing left to hedge, so the two coincide at the resort; at the city hotel the MILP is lower only because its limit may not exceed $2C$, which matters on days with show-up rates below 0.5.
 
-\subsection{Capacity (RQ5)}
+\begin{table}[htbp]
+\centering
+\caption{Value of demand information once dependence is modelled. Revenue relative to the show-rate rule (\%), 336 days, 95\% intervals from 28-day blocks. Near: only the 56 past days with the closest demand are used as scenarios.}
+\label{tab:5}
+\footnotesize
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Hotel & Capacity & Walk cost & Paired, all days & Near forecast & Near true demand \\
+\midrule
+Resort & 90th & 1.5 & +7.0 (3.2, 11.2) & +2.0 ($-$0.9, 5.5) & +7.0 (3.2, 11.2) \\
+Resort & 90th & 3 & +6.9 (3.2, 11.1) & +1.5 ($-$1.6, 5.2) & +6.9 (3.2, 11.1) \\
+Resort & 50th & 1.5 & +5.8 (2.7, 9.3) & +1.3 ($-$1.5, 4.7) & +6.4 (2.8, 10.3) \\
+Resort & 50th & 3 & +1.7 (0.1, 4.0) & +0.4 ($-$2.5, 3.8) & +6.0 (2.6, 9.7) \\
+City & 90th & 1.5 & +4.1 (2.2, 6.2) & +0.9 ($-$0.7, 2.5) & +4.1 (2.2, 6.2) \\
+City & 90th & 3 & +4.1 (2.2, 6.1) & +0.3 ($-$1.8, 2.2) & +4.1 (2.2, 6.1) \\
+City & 50th & 1.5 & 0.0 ($-$2.9, 2.7) & $-$0.5 ($-$1.8, 0.9) & +5.4 (3.3, 7.4) \\
+City & 50th & 3 & +0.3 ($-$0.6, 1.2) & $-$1.7 ($-$3.5, $-$0.3) & +7.5 (4.6, 10.6) \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+The irrelevance of demand is a property of the independence assumption, not of the problem. When scenarios keep the pairs, demand says something about show-ups, and conditioning on the true demand of the day is worth a great deal where capacity is tight: at the median capacity it brings the gain over the rule to 6.4\% and 6.0\% at the resort and to 5.4\% and 7.5\% at the city hotel (Table 5). Conditioning on our forecast does not realize this value. It is below the unconditional paired MILP in every row, because an error of about 16\% in demand selects the wrong past days. A method that also modelled the forecast error might do better; we did not test one.
+
+\subsection{Capacity and data cleaning (RQ5)}
 \begin{table}[htbp]
 \centering
 \caption{Revenue relative to the show-rate rule (\%) for three assumed capacities. Days over C is the share of days on which net occupancy exceeds the capacity if every request is accepted; Realized rate is the rule with the realized daily show-up rate.}
-\label{tab:5}
+\label{tab:6}
 \footnotesize
-\resizebox{\textwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
-Hotel & Capacity percentile & Days over C (\%) & Walk cost & MILP & Paired MILP & Accept all & Realized rate \\
+Hotel & Capacity & Days over C (\%) & Walk cost & MILP & Paired MILP & Accept all & Realized rate \\
 \midrule
 Resort & 90th & 6 & 1.5 & $-$2.1 & +7.0 & +7.0 & +7.1 \\
 Resort & 90th & 6 & 3 & $-$4.6 & +6.9 & +6.9 & +7.1 \\
@@ -234,49 +286,70 @@ City & 50th & 64 & 3 & $-$3.5 & +0.3 & $-$8.5 & +14.0 \\
 }
 \end{table}
 
-The assumed capacity decides how much risk there is to manage. At the 90th percentile, net occupancy exceeds capacity on 6 to 7\% of the days even if every request is accepted, and by few rooms. Accepting everything then earns as much as the rule with the realized show-up rate (Table 5), and the paired MILP does well because it learns from history that a limit is hardly needed. This is why its result does not react to the walk cost.
+The assumed capacity decides how much risk there is to manage. At the 90th percentile, net occupancy exceeds capacity on 6 to 7\% of the days even if every request is accepted, and by few rooms. Accepting everything then earns as much as the rule with the realized show-up rate (Table 6), and the paired MILP does well because it learns from history that a limit is hardly needed. This is why its result does not react to the walk cost.
 
 With capacity at the median the trade-off is real, and accepting everything loses 8.5\% at the city hotel at a walk cost of 3. Two findings remain. The MILP with independent draws is below the rule at every capacity and at both walk costs, with intervals that exclude zero. At the median the paired MILP is above it at the resort by 5.8\% at a walk cost of 1.5 and 1.7\% at 3, but level with it at the city hotel (0.0 ($-$1.8, 1.9) and +0.3 ($-$0.3, 1.0)). There the realized rate would add 10.6\% and 14.0\%, so better show-up forecasts have most to offer where capacity is tight.
 
-\subsection{Query interface}
-The pipeline can be queried in English or Turkish through an agent that calls tools \cite{r29,r30} (Fig. 4). Five read-only tools return every figure; a deterministic keyword router selects the tool, validates its arguments and logs the call. On 117 questions written by an AI assistant that had seen the router's keywords, 108 were routed correctly (92.3\%, 95\% Wilson interval 86.0 to 95.9); in the 9 misses no wrong tool was run. Of 36 out-of-scope, invalid or injection prompts, 35 were handled as intended, and the exception ran a read-only tool. The first call takes up to 23 s and cached calls under 3 s. An optional language-model backend exists but was not evaluated, and no user study was run, so we make no claim about usability.
-
-\begin{figure}[htbp]
+\begin{table}[htbp]
 \centering
-\includegraphics[width=11cm]{figures/r3_architecture.png}
-\caption{Query interface. Every number in an answer comes from a tool.}
-\label{fig:4}
-\end{figure}
+\caption{Data cleaning. MILP and paired MILP relative to the show-rate rule, and paired relative to independent draws (\%), walk cost 1.5, 336 days, 95\% intervals from 28-day blocks. Capacity is the percentile of net occupancy in the same data; the data versions are all bookings, without duplicates, and without non-refundable bookings.}
+\label{tab:7}
+\footnotesize
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Data & Hotel & Capacity & Correlation & MILP & Paired MILP & Paired $-$ indep. \\
+\midrule
+All & Resort & 90th & $-$0.78 & $-$2.2 ($-$3.2, $-$1.3) & +7.0 (3.2, 11.2) & +9.4 (4.6, 14.7) \\
+All & Resort & 50th & $-$0.78 & $-$2.2 ($-$3.1, $-$1.3) & +5.8 (2.7, 9.3) & +8.2 (4.2, 12.6) \\
+All & City & 90th & $-$0.52 & $-$3.5 ($-$4.5, $-$2.4) & +4.1 (2.2, 6.2) & +7.9 (4.9, 10.9) \\
+All & City & 50th & $-$0.52 & $-$2.5 ($-$3.6, $-$1.5) & 0.0 ($-$2.9, 2.7) & +2.6 ($-$1.2, 6.3) \\
+No duplic. & Resort & 90th & $-$0.81 & $-$1.1 ($-$1.8, $-$0.4) & +6.2 (1.0, 11.6) & +7.3 (1.5, 13.5) \\
+No duplic. & Resort & 50th & $-$0.81 & $-$1.5 ($-$2.1, $-$0.8) & +1.2 (0.6, 1.7) & +2.7 (1.5, 3.8) \\
+No duplic. & City & 90th & $-$0.16 & $-$1.5 ($-$2.0, $-$0.9) & +2.1 (1.1, 3.2) & +3.6 (2.2, 5.2) \\
+No duplic. & City & 50th & $-$0.16 & $-$2.5 ($-$3.0, $-$1.9) & +0.5 (0.3, 0.6) & +3.0 (2.5, 3.6) \\
+No non-ref. & Resort & 90th & $-$0.79 & $-$1.8 ($-$2.6, $-$1.0) & +7.8 (3.4, 12.8) & +9.8 (4.6, 15.7) \\
+No non-ref. & Resort & 50th & $-$0.79 & $-$1.8 ($-$2.5, $-$1.0) & +6.5 (3.1, 10.3) & +8.4 (4.3, 13.0) \\
+No non-ref. & City & 90th & $-$0.19 & $-$2.2 ($-$2.9, $-$1.5) & +4.2 (2.5, 6.1) & +6.6 (4.2, 9.2) \\
+No non-ref. & City & 50th & $-$0.19 & $-$2.1 ($-$2.9, $-$1.4) & +0.2 (0.1, 0.3) & +2.4 (1.6, 3.2) \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Duplicates and non-refundable bookings matter mostly at the city hotel (Table 7). Without duplicates its correlation falls from $-$0.52 to $-$0.16, and without non-refundable bookings (16\% of its rows) to $-$0.19; at the resort it stays near $-$0.8. The gain of the paired MILP over the rule shrinks accordingly. Over all 36 combinations of three data versions, two hotels, three capacities and walk costs of 1.5 and 3, it ranges from $-$0.9\% to +8.2\%, and it is negative in 3. Two results hold everywhere. The MILP with independent draws is below the rule in all 36 combinations, by 1.1\% to 7.3\%, and every interval excludes zero with 7-day and with 28-day blocks. The paired MILP earns more than the independent one in all 36, by 2.4\% to 13.2\%, with 28-day intervals that exclude zero in 35.
 
 \section{Discussion}
 \subsection{Hedging a risk that is not there}
-The MILP solved its problem correctly. The problem was wrong: it treated the show-up rate as independent of demand. The usual argument for simple rules is estimation error. Here the cause is different, a dependence that the scenario generator discarded, and the remedy is cheap, because using past days as they occurred needs no extra data and no forecast. Part of the negative correlation may be mechanical, since cancelled bookings raise gross demand and lower the show-up rate at the same time. For the limit this does not matter, because what counts is whether many arrivals and many bookings coincide.
+The MILP solved its problem correctly. The problem was wrong: it treated the show-up rate as independent of demand. The usual argument for simple rules is estimation error. Here the cause is different, a dependence that the scenario generator discarded. Judged only by the comparison we first planned, the conclusion would have been that optimization does not pay; the fault was in one line of the scenario generator. The remedy is cheap, because using past days as they occurred needs no extra data and no forecast. It removes the loss, but it is not evidence that optimization beats the rule in general: the gain is close to zero when capacity is tight at the city hotel, and also at the resort hotel once duplicates are removed. Part of the negative correlation may be mechanical, since cancelled bookings raise gross demand and lower the show-up rate at the same time. For the limit this does not matter, because what counts is whether high show-up rates and many bookings coincide.
 
 \subsection{Implications for hotels}
-If a hotel uses the simple rule, computing the show-up rate over the last four weeks instead of the whole history is the easiest improvement we found. If it uses an optimization model, demand and cancellations should be drawn from the same past days. A better demand forecast does not improve a single-class overbooking limit while the two are treated as independent; it may still be valuable for pricing and staffing, which we did not study.
+If a hotel uses the simple rule, computing the show-up rate over the last four weeks instead of the whole history is the easiest improvement we found. If it uses an optimization model, demand and cancellations should be drawn from the same past days. A better demand forecast has no value for a single-class limit as long as the two are treated as independent. With paired scenarios it could have considerable value, but only if it is much more accurate than ours; until then, all past days are the better set of scenarios.
 
 \subsection{Implications for benchmarks}
-Public booking data rarely include capacity, and a high percentile of realized occupancy is a natural substitute. Our results show that this choice can remove most of the walking risk and make generous policies look excellent. Studies of overbooking on such data should report an accept-everything baseline and several capacities.
+Public booking data rarely include capacity, and a high percentile of realized occupancy is a natural substitute. Our results show that this choice can remove most of the walking risk and make generous policies look excellent. Exact duplicates have a similar effect at the city hotel. Studies of overbooking on such data should report an accept-everything baseline, several capacities and results with and without duplicates.
 
 \subsection{Limitations}
 \begin{itemize}
 \item Capacity, walk cost and a constant room price are assumptions. Results are relative comparisons, not revenue predictions for a hotel.
 \item Two hotels in one country, about two years, ending in 2017. A second dataset is needed before generalizing.
 \item The limit applies to all bookings ever made for a day. Real systems adjust it as bookings and cancellations arrive, and rooms cancelled early can be resold; both reduce the value of a static limit.
+\item Each day is treated separately. A real booking covers several nights, so accepting it affects the limits of neighbouring days, and we do not model length of stay.
+\item Cancelled bookings bring no revenue in our model, but non-refundable ones may. Also, the walk cost is linear in the number of guests walked.
 \item Observed bookings are not full demand, because refused requests are not recorded.
-\item The paired and equal-information analyses are exploratory. They should be confirmed on other data with hypotheses fixed in advance.
-\item One draw of 40 scenarios per window adds noise: over 20 redraws the MILP's difference from the rule had a standard deviation of 0.4 (resort) and 0.5 (city) percentage points, and it was negative in every redraw. Table 4, Table 5 and Fig. 3 use 2,000 scenarios for the MILP with independent draws.
+\item All analyses other than the preregistered hypotheses are exploratory, and we made many comparisons. They should be confirmed on other data with hypotheses fixed in advance.
+\item One draw of 40 scenarios per window adds noise: over 20 redraws the MILP's difference from the rule had a standard deviation of 0.4 (resort) and 0.5 (city) percentage points, and it was negative in every redraw. Tables 4 and 6 and Fig. 3 use 2,000 scenarios for the MILP with independent draws, and Tables 5 and 7 use every past day as a scenario.
 \item The literature was selected, not systematically reviewed.
 \end{itemize}
 
 \section{Conclusions}
-On two years of real bookings, a scenario-based MILP that draws demand and show-ups independently earned less than dividing capacity by the average show-up rate, unless walking a guest cost well below one room price. Its formulation is sound, but it hedges against a coincidence of high demand and high show-up rates that hardly occurs in the data. Keeping past days as pairs removed the loss at every capacity we tested. Updating the average show-up rate improved the simple rule at the default capacity. For practice and for research, the description of show-up uncertainty mattered more than the choice between a rule and an optimizer.
+On two years of real bookings, a scenario-based MILP that draws demand and show-ups independently earned less than dividing capacity by the average show-up rate, unless walking a guest cost well below one room price. Its formulation is sound, but it hedges against a coincidence of high demand and high show-up rates that hardly occurs in the data. This loss appeared for both hotels at every capacity and with every version of the data at walk costs of 1.5 and 3, while using past days as demand and show-up pairs always earned more than independent draws and never fell more than 0.9\% below the rule. How far the repaired model exceeds the rule depends on capacity, which public data do not contain. The practical message is modest: an optimizer should be given the joint history of demand and show-ups, and if that is not possible, the simple rule is the safer choice.
 
 \section*{CRediT authorship contribution statement}
 Süeda Yurdakonar: Conceptualization, Investigation, Writing -- review \& editing. Emre Atay Tümer: Conceptualization, Methodology, Software, Formal analysis, Data curation, Visualization, Writing -- original draft.
 
 \section*{Ethics statement}
-This study used only a publicly available, anonymised hotel booking dataset released by its original authors \cite{r23}. No data were collected from human participants.
+This study used only a publicly available, anonymised hotel booking dataset released by its original authors \cite{r26}. No data were collected from human participants.
 
 \section*{Declaration of competing interest}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
@@ -285,12 +358,60 @@ The authors declare that they have no known competing financial interests or per
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \section*{Data availability}
-The dataset is available from the original publication \cite{r23}. Code, tests, results, preregistration files and question sets are available at \url{https://github.com/Atytmr07/hotel-demand-agent}.
+The dataset is available from the original publication \cite{r26}. Code, tests, results, preregistration files and question sets are available at \url{https://github.com/Atytmr07/hotel-demand-agent}.
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
 During the preparation of this work the authors used Claude (Anthropic) to write and test code, to design and run analyses, to draft and edit the text, and to write evaluation questions. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
 
-\begin{thebibliography}{30}
+\section*{Appendix A. Planning tool and query interface}
+The paired model is available as a web application, Fullhouse, in English and Turkish (Fig. 4). A hotel enters its number of rooms, room price and walk cost, and adds past nights as a date, the number of bookings and the number of guests who turned up. The application then shows the limit that would have earned most over those nights. A slider changes the limit and shows its effect on income, guests walked and empty rooms, night by night. A second page compares the bookings received for each of the next 28 nights with the limit, and nights that have passed are added to the history. All planning is computed in the browser, so the hotel's data are not sent to a server. With fewer than 28 past nights the application uses the show-rate rule with a show-up rate given by the user, and says so.
+
+Among equally good limits the application takes the lowest, so it never suggests more bookings than the hotel has already had for one night, or one booking per room if that is higher. It also offers a lower limit, the smallest one that earns at least 99\% of the highest income on the past nights. Table 8 tests both limits as in Section 2.7. The first differs from the show-rate rule by 0.0\% to +7.3\%, the second by $-$2.3\% to +4.3\%, and the second walks fewer guests than the first. This test is exploratory. At the median capacity both limits, like the rule, still walk many guests at the city hotel, which is why the application shows this number next to the income.
+
+\begin{table}[htbp]
+\centering
+\caption{The two limits of the application. Revenue relative to the show-rate rule (\%), 336 days, 95\% intervals from 28-day blocks, and guests walked per 100 nights.}
+\label{tab:8}
+\footnotesize
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Hotel & Capacity & Walk cost & Highest income & Lower limit & Walked: rule & Walked: highest & Walked: lower \\
+\midrule
+Resort & 90th & 1.5 & +7.0 (3.2, 11.2) & +4.1 (2.0, 6.4) & 0 & 6 & 0 \\
+Resort & 90th & 3 & +6.9 (3.2, 11.1) & +4.1 (2.0, 6.4) & 0 & 6 & 0 \\
+Resort & 70th & 1.5 & +7.3 (3.5, 11.4) & +4.3 (2.2, 6.5) & 7 & 71 & 15 \\
+Resort & 70th & 3 & +6.6 (3.2, 10.2) & +3.4 (1.7, 5.2) & 7 & 71 & 14 \\
+Resort & 50th & 1.5 & +5.8 (2.7, 9.3) & +1.4 (0.3, 2.5) & 38 & 123 & 46 \\
+Resort & 50th & 3 & +1.7 (0.1, 4.0) & $-$2.3 ($-$3.2, $-$1.4) & 38 & 40 & 21 \\
+City & 90th & 1.5 & +5.3 (2.6, 8.2) & +3.0 (1.7, 4.4) & 7 & 9 & 8 \\
+City & 90th & 3 & +5.3 (2.6, 8.1) & +3.0 (1.7, 4.4) & 7 & 9 & 8 \\
+City & 70th & 1.5 & +5.4 (2.6, 8.2) & +3.3 (1.7, 4.9) & 101 & 216 & 155 \\
+City & 70th & 3 & +4.5 (1.8, 7.2) & +2.3 (0.9, 3.8) & 101 & 213 & 148 \\
+City & 50th & 1.5 & 0.0 ($-$2.9, 2.7) & $-$1.1 ($-$2.0, $-$0.4) & 333 & 760 & 214 \\
+City & 50th & 3 & +0.3 ($-$0.6, 1.2) & $-$1.2 ($-$3.2, 0.8) & 333 & 246 & 103 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/app_plan.png}
+\caption{The planning tool with the resort data and a capacity of 172 rooms (median net occupancy). The user can change every number and the limit.}
+\label{fig:4}
+\end{figure}
+
+Questions about the study itself can be asked in English or Turkish through an agent that calls tools \cite{r32,r33} (Fig. 5). Five read-only tools return every figure; a deterministic keyword router selects the tool, validates its arguments and logs the call. On 117 questions written by an AI assistant that had seen the router's keywords, 108 were routed correctly (92.3\%, 95\% Wilson interval 86.0 to 95.9); in the 9 misses no wrong tool was run. Of 36 out-of-scope, invalid or injection prompts, 35 were handled as intended, and the exception ran a read-only tool. The first call takes up to 23 s and cached calls under 3 s. An optional language-model backend exists but was not evaluated, and no user study was run, so we make no claim about the usability of either interface.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=10cm]{figures/r3_architecture.png}
+\caption{Architecture of the query interface. Every number in an answer comes from a tool.}
+\label{fig:5}
+\end{figure}
+
+\begin{thebibliography}{33}
 \bibitem{r1} M. J. Beckmann, Decision and team problems in airline reservations, Econometrica 26 (1958) 134--145. doi:10.2307/1907387.
 \bibitem{r2} M. Rothstein, OR and the airline overbooking problem, Operations Research 33 (1985) 237--248. doi:10.1287/opre.33.2.237.
 \bibitem{r3} J. Subramanian, S. Stidham, C. J. Lautenbacher, Airline yield management with overbooking, cancellations, and no-shows, Transportation Science 33 (1999) 147--167. doi:10.1287/trsc.33.2.147.
@@ -302,25 +423,28 @@ During the preparation of this work the authors used Claude (Anthropic) to write
 \bibitem{r9} G. R. Bitran, S. M. Gilbert, Managing hotel reservations with uncertain arrivals, Operations Research 44 (1996) 35--49. doi:10.1287/opre.44.1.35.
 \bibitem{r10} G. C. Hadjinicola, C. Panayi, The overbooking problem in hotels with multiple tour-operators, International Journal of Operations \& Production Management 17 (1997) 874--885. doi:10.1108/01443579710171208.
 \bibitem{r11} D. D. Sierag, G. M. Koole, R. D. van der Mei, J. I. van der Rest, B. Zwart, Revenue management under customer choice behaviour with cancellations and overbooking, European Journal of Operational Research 246 (2015) 170--185. doi:10.1016/j.ejor.2015.04.014.
-\bibitem{r12} N. Phumchusri, P. Maneesophon, Optimal overbooking decision for hotel rooms revenue management, Journal of Hospitality and Tourism Technology 5 (2014) 261--277. doi:10.1108/JHTT-03-2014-0006.
-\bibitem{r13} Y. Lan, M. O. Ball, I. Z. Karaesmen, Regret in overbooking and fare-class allocation for single leg, Manufacturing \& Service Operations Management 13 (2011) 194--208. doi:10.1287/msom.1100.0316.
-\bibitem{r14} B. M. Noone, C. H. Lee, Hotel overbooking: the effect of overcompensation on customers' reactions to denied service, Journal of Hospitality \& Tourism Research 35 (2011) 334--357. doi:10.1177/1096348010382238.
-\bibitem{r15} V. DeMiguel, L. Garlappi, R. Uppal, Optimal versus naive diversification: how inefficient is the 1/N portfolio strategy?, Review of Financial Studies 22 (2009) 1915--1953. doi:10.1093/rfs/hhm075.
-\bibitem{r16} J. E. Smith, R. L. Winkler, The optimizer's curse: skepticism and postdecision surprise in decision analysis, Management Science 52 (2006) 311--322. doi:10.1287/mnsc.1050.0451.
-\bibitem{r17} L. R. Weatherford, S. E. Kimes, A comparison of forecasting methods for hotel revenue management, International Journal of Forecasting 19 (2003) 401--415. doi:10.1016/S0169-2070(02)00011-0.
-\bibitem{r18} D. Romero Morales, J. Wang, Forecasting cancellation rates for services booking revenue management using data mining, European Journal of Operational Research 202 (2010) 554--562. doi:10.1016/j.ejor.2009.06.006.
-\bibitem{r19} N. Antonio, A. de Almeida, L. Nunes, Predicting hotel booking cancellations to decrease uncertainty and increase revenue, Tourism \& Management Studies 13 (2017) 25--39. doi:10.18089/tms.2017.13203.
-\bibitem{r20} M. Falk, M. Vieru, Modelling the cancellation behaviour of hotel guests, International Journal of Contemporary Hospitality Management 30 (2018) 3100--3116. doi:10.1108/IJCHM-08-2017-0509.
-\bibitem{r21} A. J. Sánchez-Medina, E. C-Sánchez, Using machine learning and big data for efficient forecasting of hotel booking cancellations, International Journal of Hospitality Management 89 (2020) 102546. doi:10.1016/j.ijhm.2020.102546.
-\bibitem{r22} A. N. Elmachtoub, P. Grigas, Smart ``predict, then optimize'', Management Science 68 (2022) 9--26. doi:10.1287/mnsc.2020.3922.
-\bibitem{r23} N. Antonio, A. de Almeida, L. Nunes, Hotel booking demand datasets, Data in Brief 22 (2019) 41--49. doi:10.1016/j.dib.2018.11.126.
-\bibitem{r24} R. J. Hyndman, G. Athanasopoulos, Forecasting: Principles and Practice, 3rd edition, OTexts, 2021. \url{https://otexts.com/fpp3/}.
-\bibitem{r25} L. Breiman, Random forests, Machine Learning 45 (2001) 5--32. doi:10.1023/A:1010933404324.
-\bibitem{r26} T. Chen, C. Guestrin, XGBoost: A scalable tree boosting system, in: Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 2016, pp. 785--794. doi:10.1145/2939672.2939785.
-\bibitem{r27} A. J. Kleywegt, A. Shapiro, T. Homem-de-Mello, The sample average approximation method for stochastic discrete optimization, SIAM Journal on Optimization 12 (2002) 479--502. doi:10.1137/S1052623499363220.
-\bibitem{r28} S. Mitchell, M. O'Sullivan, I. Dunning, PuLP: A linear programming toolkit for Python, The University of Auckland, 2011.
-\bibitem{r29} S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. Narasimhan, Y. Cao, ReAct: Synergizing reasoning and acting in language models, International Conference on Learning Representations (ICLR), 2023. arXiv:2210.03629.
-\bibitem{r30} T. Schick, J. Dwivedi-Yu, R. Dessì, R. Raileanu, M. Lomeli, L. Zettlemoyer, N. Cancedda, T. Scialom, Toolformer: Language models can teach themselves to use tools, Advances in Neural Information Processing Systems 36 (2023). arXiv:2302.04761.
+\bibitem{r12} R. S. Toh, F. DeKay, Hotel room-inventory management: an overbooking model, The Cornell Hotel and Restaurant Administration Quarterly 43 (2002) 79--90. doi:10.1016/S0010-8804(02)80044-1.
+\bibitem{r13} N. Phumchusri, P. Maneesophon, Optimal overbooking decision for hotel rooms revenue management, Journal of Hospitality and Tourism Technology 5 (2014) 261--277. doi:10.1108/JHTT-03-2014-0006.
+\bibitem{r14} Y. Lan, M. O. Ball, I. Z. Karaesmen, Regret in overbooking and fare-class allocation for single leg, Manufacturing \& Service Operations Management 13 (2011) 194--208. doi:10.1287/msom.1100.0316.
+\bibitem{r15} B. M. Noone, C. H. Lee, Hotel overbooking: the effect of overcompensation on customers' reactions to denied service, Journal of Hospitality \& Tourism Research 35 (2011) 334--357. doi:10.1177/1096348010382238.
+\bibitem{r16} V. DeMiguel, L. Garlappi, R. Uppal, Optimal versus naive diversification: how inefficient is the 1/N portfolio strategy?, Review of Financial Studies 22 (2009) 1915--1953. doi:10.1093/rfs/hhm075.
+\bibitem{r17} J. E. Smith, R. L. Winkler, The optimizer's curse: skepticism and postdecision surprise in decision analysis, Management Science 52 (2006) 311--322. doi:10.1287/mnsc.1050.0451.
+\bibitem{r18} L. R. Weatherford, S. E. Kimes, A comparison of forecasting methods for hotel revenue management, International Journal of Forecasting 19 (2003) 401--415. doi:10.1016/S0169-2070(02)00011-0.
+\bibitem{r19} D. Romero Morales, J. Wang, Forecasting cancellation rates for services booking revenue management using data mining, European Journal of Operational Research 202 (2010) 554--562. doi:10.1016/j.ejor.2009.06.006.
+\bibitem{r20} N. Antonio, A. de Almeida, L. Nunes, Predicting hotel booking cancellations to decrease uncertainty and increase revenue, Tourism \& Management Studies 13 (2017) 25--39. doi:10.18089/tms.2017.13203.
+\bibitem{r21} M. Falk, M. Vieru, Modelling the cancellation behaviour of hotel guests, International Journal of Contemporary Hospitality Management 30 (2018) 3100--3116. doi:10.1108/IJCHM-08-2017-0509.
+\bibitem{r22} A. J. Sánchez-Medina, E. C-Sánchez, Using machine learning and big data for efficient forecasting of hotel booking cancellations, International Journal of Hospitality Management 89 (2020) 102546. doi:10.1016/j.ijhm.2020.102546.
+\bibitem{r23} A. N. Elmachtoub, P. Grigas, Smart ``predict, then optimize'', Management Science 68 (2022) 9--26. doi:10.1287/mnsc.2020.3922.
+\bibitem{r24} D. Bertsimas, N. Kallus, From predictive to prescriptive analytics, Management Science 66 (2020) 1025--1044. doi:10.1287/mnsc.2018.3253.
+\bibitem{r25} G.-Y. Ban, C. Rudin, The big data newsvendor: practical insights from machine learning, Operations Research 67 (2019) 90--108. doi:10.1287/opre.2018.1757.
+\bibitem{r26} N. Antonio, A. de Almeida, L. Nunes, Hotel booking demand datasets, Data in Brief 22 (2019) 41--49. doi:10.1016/j.dib.2018.11.126.
+\bibitem{r27} R. J. Hyndman, G. Athanasopoulos, Forecasting: Principles and Practice, 3rd edition, OTexts, 2021. \url{https://otexts.com/fpp3/}.
+\bibitem{r28} L. Breiman, Random forests, Machine Learning 45 (2001) 5--32. doi:10.1023/A:1010933404324.
+\bibitem{r29} T. Chen, C. Guestrin, XGBoost: A scalable tree boosting system, in: Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 2016, pp. 785--794. doi:10.1145/2939672.2939785.
+\bibitem{r30} A. J. Kleywegt, A. Shapiro, T. Homem-de-Mello, The sample average approximation method for stochastic discrete optimization, SIAM Journal on Optimization 12 (2002) 479--502. doi:10.1137/S1052623499363220.
+\bibitem{r31} S. Mitchell, M. O'Sullivan, I. Dunning, PuLP: A linear programming toolkit for Python, The University of Auckland, 2011.
+\bibitem{r32} S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. Narasimhan, Y. Cao, ReAct: Synergizing reasoning and acting in language models, International Conference on Learning Representations (ICLR), 2023. arXiv:2210.03629.
+\bibitem{r33} T. Schick, J. Dwivedi-Yu, R. Dessì, R. Raileanu, M. Lomeli, L. Zettlemoyer, N. Cancedda, T. Scialom, Toolformer: Language models can teach themselves to use tools, Advances in Neural Information Processing Systems 36 (2023). arXiv:2302.04761.
 \end{thebibliography}
 
 \end{document}

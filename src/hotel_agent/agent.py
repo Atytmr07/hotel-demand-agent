@@ -82,6 +82,16 @@ def route(question: str) -> dict:
 
 
 # ------------------------------------------------------------------ answer templates
+ASSUMPTIONS_TR = [  # same order as tools.explain_assumptions
+    "Veri setinde otel kapasitesi yok; kapasite, günlük net doluluğun 90. yüzdeliği olarak varsayıldı.",
+    "Walk maliyeti (yer bulunamayan misafiri başka otele göndermenin maliyeti) ortalama oda fiyatının katı olarak varsayıldı, varsayılan 1,5.",
+    "Talebin kapasiteden bağımsız gözlendiği varsayıldı.",
+    "Verideki iptal oranı yaklaşık %40; bu yüzden gelir artışları büyük ve gerçek bir otel için mutlak değer değil.",
+    "Tahminler verinin son gününden (2017-08-31) sonraki 28 günü kapsar, istenen bir ayı değil.",
+    "Yalnızca iki otel ve yaklaşık iki yıllık veri kullanıldı; sonuçlar genellenemez.",
+]
+
+
 def _fmt(intent: str, r: dict, lang: str) -> str:
     tr = lang == "tr"
     h = r.get("hotel", "")
@@ -96,10 +106,12 @@ def _fmt(intent: str, r: dict, lang: str) -> str:
         return (
             f"{h}: {r['period'][0]} - {r['period'][1]} için önerilen rezervasyon limiti ortalama {r['mean_limit']} oda (varsayılan kapasite {r['capacity_assumed']}); "
             f"{r['days_overbooked']} günde overbooking öneriliyor, en yüksek limit {r['max_limit']}. İlk 7 gün: {r['first_7_limits']}. "
-            f"Varsayımlar: kapasite {r['capacity_assumed']}, walk maliyeti {r['walk_multiplier']} x oda fiyatı ({r['walk_cost_usd']} USD)." if tr else
+            f"Varsayımlar: kapasite {r['capacity_assumed']}, walk maliyeti {r['walk_multiplier']} x oda fiyatı ({r['walk_cost_usd']}, veri setinin para biriminde). "
+            f"Karşılaştırma için: eşleşmiş senaryolu MILP {r['paired_milp_limit']}, son 28 günün gelme oranı kuralı {r['rule_last_28_days_limit']}. Uyarı: 336 günlük testimizde bu MILP, walk maliyeti 1,5 ve üzerindeyken basit kuraldan az kazandırdı." if tr else
             f"{h}: for {r['period'][0]} to {r['period'][1]} the recommended booking limit averages {r['mean_limit']} rooms (assumed capacity {r['capacity_assumed']}); "
             f"overbooking is advised on {r['days_overbooked']} days, with a maximum limit of {r['max_limit']}. First 7 days: {r['first_7_limits']}. "
-            f"Assumptions: capacity {r['capacity_assumed']}, walk cost {r['walk_multiplier']} x room price ({r['walk_cost_usd']} USD)."
+            f"Assumptions: capacity {r['capacity_assumed']}, walk cost {r['walk_multiplier']} x room price ({r['walk_cost_usd']} in the currency of the data). "
+            f"For comparison: paired-scenario MILP {r['paired_milp_limit']}, show-rate rule on the last 28 days {r['rule_last_28_days_limit']}. Caution: in our 336-day test this MILP earned less than the simple rule at walk costs of 1.5 or more."
         )
     if intent == "compare_policies":
         p, w = r["revenue_vs_no_overbooking_pct"], r["guests_walked"]
@@ -117,7 +129,7 @@ def _fmt(intent: str, r: dict, lang: str) -> str:
                 f"{h}: MILP revenue vs. the show-rate rule by walk cost: {s}. The MILP wins only when the walk cost is low.")
     if intent == "explain_assumptions":
         head = "Varsayımlar ve sınırlar:" if tr else "Assumptions and limitations:"
-        return head + "\n" + "\n".join(f"- {a}" for a in r["assumptions"])
+        return head + "\n" + "\n".join(f"- {a}" for a in (ASSUMPTIONS_TR if tr else r["assumptions"]))
     return str(r)
 
 

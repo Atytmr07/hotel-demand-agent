@@ -12,3 +12,4 @@ paper/latex/*.log
 paper/latex/*.out
 paper/latex/*.synctex.gz
 .tmp_pg/
+paper/latex/*.spl

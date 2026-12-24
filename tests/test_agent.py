@@ -103,3 +103,11 @@ def test_gemini_backend_parsing_and_fallback_with_fake_client(monkeypatch):
     Client.models.generate_content = lambda self=None, **kw: (_ for _ in ()).throw(RuntimeError("boom"))
     out = Agent(backend="gemini", log=False).ask("What assumptions does the model make?")
     assert out["backend"] == "rules(fallback)" and "boom" in out["backend_error"]
+
+
+def test_turkish_assumptions_match_the_english_list():
+    from hotel_agent.agent import ASSUMPTIONS_TR, Agent
+    from hotel_agent.tools import explain_assumptions
+
+    assert len(ASSUMPTIONS_TR) == len(explain_assumptions()["assumptions"])
+    assert ASSUMPTIONS_TR[0] in Agent(backend="rules", log=False).ask("Modelin varsayımları neler?")["answer"]
